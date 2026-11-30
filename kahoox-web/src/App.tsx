@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { TeacherLoginPage } from './pages/teacher/TeacherLoginPage'
 import { TeacherSignupPage } from './pages/teacher/TeacherSignupPage'
 
@@ -26,9 +27,10 @@ function App() {
         element={<PlaceholderPage title="Crear cuestionario" />}
       />
       <Route path="/docente/registro" element={<TeacherSignupPage />} />
+      <Route path="/estudiante/unirse" element={<StudentJoinPage />} />
       <Route
-        path="/estudiante/unirse"
-        element={<PlaceholderPage title="Unirse a la sala" />}
+        path="/estudiante/sala/:pin/perfil"
+        element={<PlaceholderPage title="Crear perfil de estudiante" />}
       />
       <Route
         path="*"
