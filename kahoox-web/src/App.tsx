@@ -1,14 +1,28 @@
 import { Route, Routes } from 'react-router-dom'
 import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { TeacherLoginPage } from './pages/teacher/TeacherLoginPage'
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/docente/login" element={<TeacherLoginPage />} />
       <Route
-        path="/docente/login"
-        element={<PlaceholderPage title="Iniciar sesión docente" />}
+        path="/docente"
+        element={<PlaceholderPage title="Mis cuestionarios" />}
+      />
+      <Route
+        path="/docente/historial"
+        element={<PlaceholderPage title="Historial docente" />}
+      />
+      <Route
+        path="/docente/cuenta"
+        element={<PlaceholderPage title="Mi cuenta" />}
+      />
+      <Route
+        path="/docente/cuestionarios/nuevo"
+        element={<PlaceholderPage title="Crear cuestionario" />}
       />
       <Route
         path="/docente/registro"
