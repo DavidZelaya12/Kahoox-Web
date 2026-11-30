@@ -225,6 +225,23 @@ export const mockRoom: Room = {
   playerCount: 24,
 }
 
+export const mockNicknameSuggestions = [
+  'AstroQuiz',
+  'MenteBrillante',
+  'Turbo10',
+] as const
+
+export const mockReservedNicknames: string[] = [
+  'rayoveloz',
+  'admin',
+  'administrador',
+  'docente',
+  'kahux',
+  'moderador',
+  'profesor',
+  'profe',
+] as const
+
 export const mockWaitingPlayers: Player[] = [
   player('p-01', 'Sofía M.', 'SM', '#46178f'),
   player('p-02', 'Mateo R.', 'MR', '#1368ce'),
