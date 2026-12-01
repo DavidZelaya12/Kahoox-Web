@@ -4,6 +4,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
 import { StudentQuestionPage } from './pages/student/StudentQuestionPage'
+import { StudentResultPage } from './pages/student/StudentResultPage'
 import { StudentSubmittedPage } from './pages/student/StudentSubmittedPage'
 import { StudentWaitingPage } from './pages/student/StudentWaitingPage'
 import { QuestionEditorRoute } from './pages/teacher/QuestionEditorPage'
@@ -72,7 +73,7 @@ function App() {
       />
       <Route
         path="/estudiante/sala/:pin/resultado"
-        element={<PlaceholderPage title="Resultado de pregunta" />}
+        element={<StudentResultPage />}
       />
       <Route
         path="/estudiante/sala/:pin/clasificacion"

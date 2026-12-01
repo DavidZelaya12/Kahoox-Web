@@ -103,6 +103,22 @@ export function personalizeLeaderboard(
   )
 }
 
+// Sustituye al jugador mock por el estudiante con su puntuación real y reordena.
+export function rankWithStudent(
+  leaderboard: Player[],
+  student: JoinedPlayer,
+  studentScore: number,
+): Player[] {
+  const personalized = personalizeLeaderboard(leaderboard, student).map(
+    (player) =>
+      player.id === student.id ? { ...player, score: studentScore } : player,
+  )
+
+  return [...personalized]
+    .sort((a, b) => b.score - a.score)
+    .map((player, index) => ({ ...player, rank: index + 1 }))
+}
+
 export function getQuestionAccuracy(questions: Question[]) {
   const base = mockSessionResult.questionAccuracy
   return questions.map((question, index) => ({

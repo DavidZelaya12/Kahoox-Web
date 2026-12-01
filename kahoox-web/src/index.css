@@ -192,3 +192,14 @@
 #root {
   min-height: 100svh;
 }
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--confetti-drift, 0px), 105vh, 0) rotate(720deg);
+    opacity: 0.9;
+  }
+}
