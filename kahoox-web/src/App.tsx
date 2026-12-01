@@ -15,6 +15,7 @@ import {
   QuizEditorRoute,
 } from './pages/teacher/QuizEditorPage'
 import { TeacherAccountPage } from './pages/teacher/TeacherAccountPage'
+import { TeacherHistoryPage } from './pages/teacher/TeacherHistoryPage'
 import { TeacherLeaderboardPage } from './pages/teacher/TeacherLeaderboardPage'
 import { TeacherLivePage } from './pages/teacher/TeacherLivePage'
 import { TeacherResultsPage } from './pages/teacher/TeacherResultsPage'
@@ -29,10 +30,7 @@ function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/docente/login" element={<TeacherLoginPage />} />
       <Route path="/docente" element={<TeacherDashboardPage />} />
-      <Route
-        path="/docente/historial"
-        element={<PlaceholderPage title="Historial docente" />}
-      />
+      <Route path="/docente/historial" element={<TeacherHistoryPage />} />
       <Route path="/docente/cuenta" element={<TeacherAccountPage />} />
       <Route
         path="/docente/cuestionarios/nuevo"
