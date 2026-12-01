@@ -15,6 +15,7 @@ import {
 import { TeacherAccountPage } from './pages/teacher/TeacherAccountPage'
 import { TeacherLeaderboardPage } from './pages/teacher/TeacherLeaderboardPage'
 import { TeacherLivePage } from './pages/teacher/TeacherLivePage'
+import { TeacherResultsPage } from './pages/teacher/TeacherResultsPage'
 import { TeacherLobbyPage } from './pages/teacher/TeacherLobbyPage'
 import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage'
 import { TeacherLoginPage } from './pages/teacher/TeacherLoginPage'
@@ -51,7 +52,7 @@ function App() {
       />
       <Route
         path="/docente/salas/:pin/resultados"
-        element={<PlaceholderPage title="Resultados finales" />}
+        element={<TeacherResultsPage />}
       />
       <Route path="/docente/registro" element={<TeacherSignupPage />} />
       <Route path="/estudiante/unirse" element={<StudentJoinPage />} />

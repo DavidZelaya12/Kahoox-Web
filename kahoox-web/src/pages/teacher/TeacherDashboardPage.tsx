@@ -8,7 +8,8 @@ import { quizToneStyles } from '../../components/quiz/quizToneStyles'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
-import { mockHistorySessions, mockRoom } from '../../data/mockData'
+import { loadHistory } from '../../data/historyStore'
+import { mockRoom } from '../../data/mockData'
 import { resetLiveRoom } from '../../data/liveRoom'
 import { loadQuizzes } from '../../data/quizStore'
 import type { Quiz } from '../../data/types'
@@ -32,6 +33,7 @@ function toneForQuiz(quizzes: Quiz[], quizId: string) {
 export function TeacherDashboardPage() {
   const navigate = useNavigate()
   const [quizzes] = useState(loadQuizzes)
+  const [history] = useState(loadHistory)
   const [query, setQuery] = useState('')
   const [launchingQuiz, setLaunchingQuiz] = useState<Quiz | null>(null)
   const launchTimer = useRef<number | undefined>(undefined)
@@ -207,7 +209,7 @@ export function TeacherDashboardPage() {
                 </h2>
               </div>
               <span className="hidden shrink-0 font-body text-body-sm text-on-surface-variant md:block">
-                Últimas {mockHistorySessions.length} sesiones finalizadas
+                Últimas {history.length} sesiones finalizadas
               </span>
               <Link
                 to="/docente/historial"
@@ -218,7 +220,7 @@ export function TeacherDashboardPage() {
             </div>
 
             <ul className="flex flex-col gap-2 md:hidden">
-              {mockHistorySessions.map((session) => {
+              {history.map((session) => {
                 const tone = toneForQuiz(quizzes, session.quizId)
 
                 return (
@@ -300,7 +302,7 @@ export function TeacherDashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {mockHistorySessions.map((session, index) => (
+                    {history.map((session, index) => (
                       <tr
                         key={session.id}
                         className={cn(

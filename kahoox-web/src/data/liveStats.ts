@@ -119,6 +119,10 @@ export function rankWithStudent(
     .map((player, index) => ({ ...player, rank: index + 1 }))
 }
 
+export function correctAnswers(player: Player, questionCount: number) {
+  return Math.round((player.accuracy / 100) * questionCount)
+}
+
 export function getQuestionAccuracy(questions: Question[]) {
   const base = mockSessionResult.questionAccuracy
   return questions.map((question, index) => ({
