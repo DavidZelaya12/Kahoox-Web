@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import { ErrorStatesPage } from './pages/dev/ErrorStatesPage'
 import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentFinalPage } from './pages/student/StudentFinalPage'
@@ -81,6 +82,9 @@ function App() {
         path="/estudiante/sala/:pin/clasificacion"
         element={<StudentFinalPage />}
       />
+      {import.meta.env.DEV ? (
+        <Route path="/dev/estados" element={<ErrorStatesPage />} />
+      ) : null}
       <Route
         path="*"
         element={

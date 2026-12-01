@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { JoinedPlayer } from '../../data/liveRoom'
 import { cn } from '../../lib/cn'
 import { useOnline } from '../../lib/useOnline'
-import { Icon } from '../ui/Icon'
+import { ConnectionLostState } from '../states/ErrorStates'
 import { StudentFooter } from './StudentFooter'
 import { StudentGameHeader } from './StudentGameHeader'
 import { StudentHeader } from './StudentHeader'
@@ -47,13 +47,7 @@ export function StudentGameLayout({
         )}
       >
         {!online ? (
-          <p
-            role="alert"
-            className="mx-auto mb-4 flex w-full max-w-3xl items-center gap-2 rounded-lg bg-tertiary-fixed px-4 py-3 font-display text-label-md text-on-tertiary-fixed"
-          >
-            <Icon name="wifi_off" className="text-[20px]" />
-            Sin conexión. Intentaremos reconectarte automáticamente.
-          </p>
+          <ConnectionLostState variant="banner" online={online} />
         ) : null}
         {children}
       </main>
