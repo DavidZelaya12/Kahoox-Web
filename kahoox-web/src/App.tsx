@@ -4,6 +4,7 @@ import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
 import { StudentQuestionPage } from './pages/student/StudentQuestionPage'
+import { StudentSubmittedPage } from './pages/student/StudentSubmittedPage'
 import { StudentWaitingPage } from './pages/student/StudentWaitingPage'
 import { QuestionEditorRoute } from './pages/teacher/QuestionEditorPage'
 import {
@@ -66,7 +67,7 @@ function App() {
       />
       <Route
         path="/estudiante/sala/:pin/enviada"
-        element={<PlaceholderPage title="Respuesta enviada" />}
+        element={<StudentSubmittedPage />}
       />
       <Route
         path="/estudiante/sala/:pin/resultado"
