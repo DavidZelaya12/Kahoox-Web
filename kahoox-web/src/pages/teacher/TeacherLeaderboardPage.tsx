@@ -1,0 +1,225 @@
+import { useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { LeaderboardRow } from '../../components/game/LeaderboardRow'
+import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
+import { TeacherFooter } from '../../components/layout/TeacherFooter'
+import { TeacherHeader } from '../../components/layout/TeacherHeader'
+import { Button } from '../../components/ui/Button'
+import { Icon } from '../../components/ui/Icon'
+import { startQuestion, updateLiveRoom, useLiveRoom } from '../../data/liveRoom'
+import {
+  getAnswerStats,
+  getQuestionAccuracy,
+  getRoundLeaderboard,
+} from '../../data/liveStats'
+
+const TOP_COUNT = 5
+const RING_RADIUS = 42
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
+
+export function TeacherLeaderboardPage() {
+  const { pin = '' } = useParams()
+  const navigate = useNavigate()
+  const room = useLiveRoom(pin)
+  const [leaving, setLeaving] = useState(false)
+  const [openedAt] = useState(() => Date.now())
+
+  if (!leaving) {
+    if (room.phase === 'waiting' || room.phase === 'closed') {
+      return <Navigate to={`/docente/salas/${pin}/espera`} replace />
+    }
+    if (room.phase === 'question') {
+      return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
+    }
+    if (room.phase === 'finished') {
+      return <Navigate to={`/docente/salas/${pin}/resultados`} replace />
+    }
+  }
+
+  const total = room.quiz.questions.length
+  const questionNumber = room.questionIndex + 1
+  const isLast = questionNumber >= total
+  const stats = getAnswerStats(room, openedAt)
+  const accuracy =
+    getQuestionAccuracy(room.quiz.questions)[room.questionIndex]?.accuracy ?? 0
+  const leaderboard = getRoundLeaderboard(room, questionNumber).slice(
+    0,
+    TOP_COUNT,
+  )
+  const climber = [...leaderboard].sort(
+    (a, b) =>
+      (b.previousRank ?? b.rank) -
+      b.rank -
+      ((a.previousRank ?? a.rank) - a.rank),
+  )[0]
+  const climb = (climber.previousRank ?? climber.rank) - climber.rank
+
+  function goNext() {
+    setLeaving(true)
+    if (isLast) {
+      updateLiveRoom(pin, (current) => ({ ...current, phase: 'finished' }))
+      navigate(`/docente/salas/${pin}/resultados`)
+      return
+    }
+    startQuestion(pin, room.questionIndex + 1)
+    navigate(`/docente/salas/${pin}/en-vivo`)
+  }
+
+  return (
+    <div className="flex min-h-svh flex-col bg-surface">
+      <TeacherHeader active="cuestionarios" />
+
+      <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:gap-8 md:px-6 md:py-8 lg:px-8">
+          <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:flex-row md:items-end md:justify-between md:bg-transparent md:p-0 md:shadow-none">
+            <div className="flex min-w-0 flex-col gap-2">
+              <span className="inline-flex flex-wrap items-center gap-2 font-display text-label-md text-on-surface-variant uppercase">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-error-container px-3 py-1 text-on-error-container">
+                  <span className="h-2 w-2 rounded-full bg-error motion-safe:animate-pulse" />
+                  En vivo
+                </span>
+                Pregunta {questionNumber} de {total} • {room.quiz.subject}
+              </span>
+              <h1 className="font-display text-headline-lg-mobile text-on-surface md:text-display-lg">
+                Clasificación actual
+              </h1>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3 rounded-full bg-primary-fixed px-4 py-2 text-on-primary-fixed md:rounded-xl md:bg-surface-container-lowest md:px-6 md:py-3 md:text-on-surface md:shadow-sm">
+                <Icon name="groups" className="text-[24px] text-primary" />
+                <span className="flex flex-col">
+                  <span className="hidden font-display text-label-sm text-on-surface-variant uppercase md:block">
+                    Participantes
+                  </span>
+                  <span className="font-display text-label-lg md:text-headline-sm">
+                    {stats.answered} / {stats.total}
+                    <span className="md:hidden"> participantes</span>
+                  </span>
+                </span>
+              </div>
+              <Button
+                size="md"
+                onClick={goNext}
+                disabled={leaving}
+                className="min-h-14 gap-2 bg-primary px-8 shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container"
+              >
+                {isLast ? 'Ver resultados finales' : 'Siguiente pregunta'}
+                <Icon
+                  name={isLast ? 'emoji_events' : 'arrow_forward'}
+                  className="text-[22px]"
+                />
+              </Button>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 items-start gap-4 md:gap-8 lg:grid-cols-12">
+            <aside className="flex flex-col gap-4 md:gap-6 lg:order-last lg:col-span-4">
+              <section className="flex items-center gap-4 rounded-xl bg-surface-container-low p-5 md:flex-col md:items-start md:bg-surface-container-lowest md:p-8 md:shadow-sm">
+                <div className="relative grid h-20 w-20 shrink-0 place-items-center md:hidden">
+                  <svg
+                    viewBox="0 0 100 100"
+                    aria-hidden="true"
+                    className="absolute inset-0 -rotate-90"
+                  >
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r={RING_RADIUS}
+                      fill="none"
+                      strokeWidth="10"
+                      className="stroke-surface-container-high"
+                    />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r={RING_RADIUS}
+                      fill="none"
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      strokeDasharray={RING_CIRCUMFERENCE}
+                      strokeDashoffset={
+                        RING_CIRCUMFERENCE * (1 - accuracy / 100)
+                      }
+                      className="stroke-primary"
+                    />
+                  </svg>
+                  <span className="font-display text-label-lg text-primary">
+                    {accuracy}%
+                  </span>
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-1 md:w-full md:gap-3">
+                  <span className="hidden font-display text-label-sm text-on-surface-variant uppercase tracking-wider md:block">
+                    Resumen de la ronda
+                  </span>
+                  <span className="font-display text-title-lg text-on-surface md:text-display-lg md:text-primary">
+                    {accuracy}%
+                    <span className="md:hidden"> precisión media</span>
+                  </span>
+                  <span className="font-body text-body-sm text-on-surface-variant">
+                    Precisión media del grupo en la pregunta {questionNumber}
+                  </span>
+                  <div
+                    role="progressbar"
+                    aria-label="Precisión media"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={accuracy}
+                    className="hidden h-3 overflow-hidden rounded-full bg-surface-container-high md:block"
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${accuracy}%` }}
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {climb > 0 ? (
+                <section className="hidden flex-col gap-2 rounded-xl bg-secondary-fixed p-8 text-on-secondary-fixed lg:flex">
+                  <span className="inline-flex items-center gap-2 font-display text-label-md uppercase">
+                    <Icon
+                      name="local_fire_department"
+                      className="text-[22px]"
+                    />
+                    Mayor ascenso
+                  </span>
+                  <span className="font-display text-headline-sm">
+                    {climber.nickname} (+{climb})
+                  </span>
+                  <span className="font-body text-body-md">
+                    Subió al puesto {climber.rank} en esta ronda.
+                  </span>
+                </section>
+              ) : null}
+            </aside>
+
+            <section
+              aria-labelledby="top-heading"
+              className="flex flex-col gap-3 lg:col-span-8"
+            >
+              <div className="flex items-center justify-between gap-2 px-1 md:sr-only">
+                <h2
+                  id="top-heading"
+                  className="font-display text-title-lg text-on-surface"
+                >
+                  Top {TOP_COUNT}
+                </h2>
+                <span className="font-display text-label-sm text-on-surface-variant">
+                  Puntuación acumulada
+                </span>
+              </div>
+              <ol className="flex flex-col gap-3 md:gap-4">
+                {leaderboard.map((player) => (
+                  <LeaderboardRow key={player.id} player={player} />
+                ))}
+              </ol>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <TeacherFooter />
+      <TeacherBottomNav active="cuestionarios" />
+    </div>
+  )
+}
