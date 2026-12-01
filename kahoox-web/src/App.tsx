@@ -3,6 +3,7 @@ import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
+import { StudentWaitingPage } from './pages/student/StudentWaitingPage'
 import { QuestionEditorRoute } from './pages/teacher/QuestionEditorPage'
 import {
   NewQuizRedirect,
@@ -50,7 +51,7 @@ function App() {
       />
       <Route
         path="/estudiante/sala/:pin/espera"
-        element={<PlaceholderPage title="Sala de espera" />}
+        element={<StudentWaitingPage />}
       />
       <Route
         path="*"
