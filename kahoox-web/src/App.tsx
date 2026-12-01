@@ -3,6 +3,7 @@ import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
+import { QuestionEditorRoute } from './pages/teacher/QuestionEditorPage'
 import {
   NewQuizRedirect,
   QuizEditorRoute,
@@ -33,7 +34,7 @@ function App() {
       />
       <Route
         path="/docente/cuestionarios/:quizId/preguntas/:questionId"
-        element={<PlaceholderPage title="Editor de pregunta" />}
+        element={<QuestionEditorRoute />}
       />
       <Route
         path="/docente/salas/:pin/espera"

@@ -141,12 +141,18 @@ export function duplicateQuestion(question: Question): Question {
   }
 }
 
+export const MIN_ANSWERS = 2
+
+export function getFilledOptions(question: Question) {
+  return question.options.filter((option) => option.text.trim())
+}
+
 export function getQuestionIssue(question: Question): string | null {
+  const filled = getFilledOptions(question)
+
   if (!question.prompt.trim()) return 'Falta el enunciado.'
-  if (question.options.some((option) => !option.text.trim())) {
-    return 'Hay respuestas vacías.'
-  }
-  if (question.options.filter((option) => option.isCorrect).length !== 1) {
+  if (filled.length < MIN_ANSWERS) return 'Necesita al menos 2 respuestas.'
+  if (filled.filter((option) => option.isCorrect).length !== 1) {
     return 'Marca una respuesta correcta.'
   }
   return null

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { AnswerTile } from '../../components/game/AnswerTile'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
@@ -12,6 +12,7 @@ import { Toast } from '../../components/ui/Toast'
 import {
   createDraftQuiz,
   duplicateQuestion,
+  getFilledOptions,
   getQuestionIssue,
   getQuiz,
   MIN_QUESTIONS_TO_PUBLISH,
@@ -203,7 +204,7 @@ function QuestionRow({
             </Badge>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            {question.options.map((option) => (
+            {getFilledOptions(question).map((option) => (
               <AnswerTile
                 key={option.id}
                 option={option}
@@ -246,24 +247,42 @@ export function QuizEditorRoute() {
   return <QuizEditorPage key={quizId} quizId={quizId} />
 }
 
+type EditorLocationState = {
+  toast?: string
+  selectId?: string
+} | null
+
 function QuizEditorPage({ quizId }: { quizId: string }) {
+  const location = useLocation()
+  const arrival = location.state as EditorLocationState
   const [quiz, setQuiz] = useState<Quiz | undefined>(() => getQuiz(quizId))
   const [selectedId, setSelectedId] = useState<string | null>(
-    () => quiz?.questions[0]?.id ?? null,
+    () => arrival?.selectId ?? quiz?.questions[0]?.id ?? null,
   )
   const [expandedId, setExpandedId] = useState<string | null>(
-    () => quiz?.questions[0]?.id ?? null,
+    () => arrival?.selectId ?? quiz?.questions[0]?.id ?? null,
   )
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Question | null>(null)
   const [publishError, setPublishError] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(
+    () => arrival?.toast ?? null,
+  )
   const [liveMessage, setLiveMessage] = useState('')
   const toastTimer = useRef<number | undefined>(undefined)
   const titleInput = useRef<HTMLInputElement>(null)
   const focusAfterMove = useRef<string | null>(null)
 
-  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+  useEffect(() => {
+    if (arrival?.toast) {
+      toastTimer.current = window.setTimeout(
+        () => setToast(null),
+        TOAST_DURATION_MS,
+      )
+      window.history.replaceState({}, '')
+    }
+    return () => window.clearTimeout(toastTimer.current)
+  }, [arrival])
 
   useEffect(() => {
     if (!focusAfterMove.current) return
@@ -668,7 +687,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
-                    {selected.options.map((option) => (
+                    {getFilledOptions(selected).map((option) => (
                       <AnswerTile key={option.id} option={option} showCorrect />
                     ))}
                   </div>

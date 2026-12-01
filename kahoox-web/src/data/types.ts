@@ -22,6 +22,7 @@ export type Question = {
   category?: string
   points: number
   timeLimitSeconds: number
+  imageUrl?: string
   options: AnswerOption[]
 }
 
