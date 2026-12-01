@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
 import { mockHistorySessions, mockRoom } from '../../data/mockData'
+import { resetLiveRoom } from '../../data/liveRoom'
 import { loadQuizzes } from '../../data/quizStore'
 import type { Quiz } from '../../data/types'
 import { cn } from '../../lib/cn'
@@ -63,6 +64,7 @@ export function TeacherDashboardPage() {
         'mockTeacherRoom',
         JSON.stringify({ ...mockRoom, quizId: quiz.id, status: 'waiting' }),
       )
+      resetLiveRoom(mockRoom.pin, quiz)
       navigate(`/docente/salas/${mockRoom.pin}/espera`)
     }, LAUNCH_DELAY_MS)
   }

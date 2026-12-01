@@ -4,6 +4,7 @@ import { StudentFooter } from '../../components/layout/StudentFooter'
 import { StudentHeader } from '../../components/layout/StudentHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
+import { updateLiveRoom } from '../../data/liveRoom'
 import {
   mockNicknameSuggestions,
   mockReservedNicknames,
@@ -131,6 +132,18 @@ export function StudentProfilePage() {
     }
 
     sessionStorage.setItem('mockStudentPlayer', JSON.stringify(player))
+    updateLiveRoom(roomPin, (room) => ({
+      ...room,
+      joinedPlayers: [
+        ...room.joinedPlayers,
+        {
+          id: player.id,
+          nickname: player.nickname,
+          initials: player.initials,
+          avatarColor: player.avatarColor,
+        },
+      ],
+    }))
     navigate(`/estudiante/sala/${roomPin}/espera`)
   }
 
