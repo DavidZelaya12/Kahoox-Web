@@ -72,7 +72,7 @@ export function QuizCard({
               id={titleId}
               className="truncate font-display text-title-lg text-on-surface md:text-headline-sm"
             >
-              {quiz.title}
+              {quiz.title || 'Cuestionario sin título'}
             </h3>
             <p className="mt-0.5 truncate font-body text-body-sm text-on-surface-variant md:mt-1 md:line-clamp-2 md:whitespace-normal">
               {quiz.description}

@@ -39,4 +39,11 @@ export const quizToneStyles: Record<QuizCoverTone, QuizToneStyle> = {
     accentText: 'text-primary',
     dot: 'bg-primary',
   },
+  general: {
+    icon: 'quiz',
+    tile: 'bg-surface-container-high text-on-surface',
+    cover: 'from-surface-container to-surface-container-highest text-primary',
+    accentText: 'text-primary',
+    dot: 'bg-outline',
+  },
 }

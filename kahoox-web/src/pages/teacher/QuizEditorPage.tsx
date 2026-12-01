@@ -1,0 +1,719 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { AnswerTile } from '../../components/game/AnswerTile'
+import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
+import { TeacherFooter } from '../../components/layout/TeacherFooter'
+import { TeacherHeader } from '../../components/layout/TeacherHeader'
+import { Badge } from '../../components/ui/Badge'
+import { buttonStyles } from '../../components/ui/buttonStyles'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { Icon } from '../../components/ui/Icon'
+import { Toast } from '../../components/ui/Toast'
+import {
+  createDraftQuiz,
+  duplicateQuestion,
+  getQuestionIssue,
+  getQuiz,
+  MIN_QUESTIONS_TO_PUBLISH,
+  saveQuiz,
+} from '../../data/quizStore'
+import type { Question, Quiz } from '../../data/types'
+import { cn } from '../../lib/cn'
+
+const TOAST_DURATION_MS = 2600
+
+type QuestionRowProps = {
+  question: Question
+  index: number
+  total: number
+  isSelected: boolean
+  isExpanded: boolean
+  isDragging: boolean
+  editHref: string
+  onSelect: () => void
+  onToggle: () => void
+  onDuplicate: () => void
+  onDelete: () => void
+  onMove: (direction: -1 | 1) => void
+  onDragStart: () => void
+  onDragEnd: () => void
+  onDrop: () => void
+}
+
+function QuestionRow({
+  question,
+  index,
+  total,
+  isSelected,
+  isExpanded,
+  isDragging,
+  editHref,
+  onSelect,
+  onToggle,
+  onDuplicate,
+  onDelete,
+  onMove,
+  onDragStart,
+  onDragEnd,
+  onDrop,
+}: QuestionRowProps) {
+  const number = index + 1
+  const issue = getQuestionIssue(question)
+  const detailsId = `question-${question.id}-details`
+
+  function handleHandleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'ArrowUp' && index > 0) {
+      event.preventDefault()
+      onMove(-1)
+    }
+    if (event.key === 'ArrowDown' && index < total - 1) {
+      event.preventDefault()
+      onMove(1)
+    }
+  }
+
+  return (
+    <li
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = 'move'
+        onDragStart()
+      }}
+      onDragEnd={onDragEnd}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => {
+        event.preventDefault()
+        onDrop()
+      }}
+      className={cn(
+        'rounded-xl transition-all',
+        isExpanded
+          ? 'bg-surface-container-lowest shadow-md'
+          : 'bg-surface-container-lowest shadow-sm',
+        isSelected
+          ? 'lg:bg-surface-container-lowest lg:shadow-md'
+          : 'lg:bg-surface-container lg:shadow-none',
+        isDragging && 'opacity-50',
+      )}
+    >
+      <div className="flex items-center gap-1 p-2 md:gap-2 md:p-3">
+        <button
+          id={`question-handle-${question.id}`}
+          type="button"
+          onKeyDown={handleHandleKeyDown}
+          aria-label={`Reordenar pregunta ${number}. Usa las flechas arriba y abajo.`}
+          className="grid h-10 w-8 shrink-0 cursor-grab place-items-center rounded-lg text-on-surface-variant hover:bg-surface-container-high active:cursor-grabbing"
+        >
+          <Icon name="drag_indicator" className="text-[22px]" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onSelect()
+            onToggle()
+          }}
+          aria-current={isSelected ? 'true' : undefined}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-1 text-left"
+        >
+          <span
+            className={cn(
+              'grid h-8 min-w-8 shrink-0 place-items-center rounded-lg px-1.5 font-display text-label-md',
+              isSelected || isExpanded
+                ? 'bg-primary text-on-primary'
+                : 'bg-surface-container text-on-surface-variant lg:bg-surface-container-highest',
+            )}
+          >
+            <span className="lg:hidden">P{number}</span>
+            <span className="hidden lg:inline">{number}</span>
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-body text-body-md text-on-surface md:text-body-sm">
+              {question.prompt || (
+                <span className="text-on-surface-variant italic">
+                  Pregunta sin enunciado
+                </span>
+              )}
+            </span>
+            <span className="hidden items-center gap-1 font-body text-body-sm text-on-surface-variant lg:flex">
+              {question.timeLimitSeconds} s
+              {issue ? (
+                <span className="inline-flex items-center gap-0.5 text-error">
+                  · <Icon name="error" className="text-[14px]" /> {issue}
+                </span>
+              ) : null}
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onDuplicate}
+          aria-label={`Duplicar pregunta ${number}`}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface lg:h-9 lg:w-9 lg:bg-transparent"
+        >
+          <Icon name="content_copy" className="text-[20px]" />
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Eliminar pregunta ${number}`}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-container text-error transition-colors hover:bg-error-container lg:h-9 lg:w-9 lg:bg-transparent lg:text-on-surface-variant lg:hover:text-error"
+        >
+          <Icon name="delete" className="text-[20px]" />
+        </button>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isExpanded}
+          aria-controls={detailsId}
+          aria-label={
+            isExpanded
+              ? `Contraer pregunta ${number}`
+              : `Expandir pregunta ${number}`
+          }
+          className={cn(
+            'grid h-10 w-10 shrink-0 place-items-center rounded-lg transition-colors lg:hidden',
+            isExpanded
+              ? 'bg-primary-fixed text-on-primary-fixed'
+              : 'bg-surface-container text-on-surface-variant',
+          )}
+        >
+          <Icon
+            name={isExpanded ? 'expand_less' : 'expand_more'}
+            className="text-[22px]"
+          />
+        </button>
+      </div>
+
+      {isExpanded ? (
+        <div id={detailsId} className="flex flex-col gap-3 px-4 pb-4 lg:hidden">
+          <h3 className="font-display text-title-lg text-on-surface">
+            {question.prompt || 'Pregunta sin enunciado'}
+          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="blue">Opción múltiple</Badge>
+            <Badge>
+              <Icon name="timer" className="text-[14px]" />
+              {question.timeLimitSeconds} s
+            </Badge>
+            <Badge>
+              <Icon name="stars" className="text-[14px]" />
+              {question.points} pts
+            </Badge>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {question.options.map((option) => (
+              <AnswerTile
+                key={option.id}
+                option={option}
+                size="sm"
+                showCorrect
+              />
+            ))}
+          </div>
+          {issue ? (
+            <p className="flex items-center gap-1 font-display text-label-sm text-error">
+              <Icon name="error" className="text-[16px]" />
+              {issue}
+            </p>
+          ) : null}
+          <Link
+            to={editHref}
+            className={buttonStyles({
+              variant: 'neutral',
+              size: 'md',
+              fullWidth: true,
+              className: 'gap-2',
+            })}
+          >
+            <Icon name="edit" className="text-[20px]" />
+            Editar pregunta
+          </Link>
+        </div>
+      ) : null}
+    </li>
+  )
+}
+
+export function NewQuizRedirect() {
+  const [quizId] = useState(() => createDraftQuiz().id)
+  return <Navigate to={`/docente/cuestionarios/${quizId}`} replace />
+}
+
+export function QuizEditorRoute() {
+  const { quizId = '' } = useParams()
+  return <QuizEditorPage key={quizId} quizId={quizId} />
+}
+
+function QuizEditorPage({ quizId }: { quizId: string }) {
+  const [quiz, setQuiz] = useState<Quiz | undefined>(() => getQuiz(quizId))
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => quiz?.questions[0]?.id ?? null,
+  )
+  const [expandedId, setExpandedId] = useState<string | null>(
+    () => quiz?.questions[0]?.id ?? null,
+  )
+  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<Question | null>(null)
+  const [publishError, setPublishError] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const [liveMessage, setLiveMessage] = useState('')
+  const toastTimer = useRef<number | undefined>(undefined)
+  const titleInput = useRef<HTMLInputElement>(null)
+  const focusAfterMove = useRef<string | null>(null)
+
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+
+  useEffect(() => {
+    if (!focusAfterMove.current) return
+    document
+      .getElementById(`question-handle-${focusAfterMove.current}`)
+      ?.focus()
+    focusAfterMove.current = null
+  })
+
+  if (!quiz) {
+    return (
+      <div className="flex min-h-svh flex-col bg-surface">
+        <TeacherHeader />
+        <main className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0">
+          <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
+            <Icon name="search_off" className="text-[40px] text-primary" />
+            <h1 className="font-display text-headline-sm text-on-surface">
+              No encontramos este cuestionario
+            </h1>
+            <p className="font-body text-body-sm text-on-surface-variant">
+              Puede que se haya eliminado o que el enlace no sea correcto.
+            </p>
+            <Link
+              to="/docente"
+              className={buttonStyles({ size: 'md', className: 'mt-2 gap-2' })}
+            >
+              <Icon name="arrow_back" className="text-[20px]" />
+              Volver a mis cuestionarios
+            </Link>
+          </div>
+        </main>
+        <TeacherFooter />
+        <TeacherBottomNav active="cuestionarios" />
+      </div>
+    )
+  }
+
+  const current = quiz
+  const questions = current.questions
+  const count = questions.length
+  const missing = Math.max(MIN_QUESTIONS_TO_PUBLISH - count, 0)
+  const progress = Math.min(count / MIN_QUESTIONS_TO_PUBLISH, 1)
+  const isPublished = current.status === 'published'
+  const canPublish = !isPublished && missing === 0
+  const selectedIndex = questions.findIndex((item) => item.id === selectedId)
+  const selected = selectedIndex >= 0 ? questions[selectedIndex] : undefined
+  const questionHref = (questionId: string) =>
+    `/docente/cuestionarios/${current.id}/preguntas/${questionId}`
+
+  function showToast(message: string) {
+    setToast(message)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(
+      () => setToast(null),
+      TOAST_DURATION_MS,
+    )
+  }
+
+  function update(next: Quiz) {
+    setQuiz(saveQuiz(next))
+    setPublishError(null)
+  }
+
+  function moveQuestion(from: number, to: number) {
+    if (from === to || to < 0 || to >= count) return
+    const reordered = [...questions]
+    const [moved] = reordered.splice(from, 1)
+    reordered.splice(to, 0, moved)
+    update({ ...current, questions: reordered })
+    setLiveMessage(`Pregunta movida a la posición ${to + 1} de ${count}.`)
+    return moved.id
+  }
+
+  function handleDuplicate(index: number) {
+    const copy = duplicateQuestion(questions[index])
+    const next = [...questions]
+    next.splice(index + 1, 0, copy)
+    update({ ...current, questions: next })
+    setSelectedId(copy.id)
+    setExpandedId(copy.id)
+    showToast(`Pregunta ${index + 1} duplicada.`)
+  }
+
+  function confirmDelete() {
+    if (!pendingDelete) return
+    const index = questions.findIndex((item) => item.id === pendingDelete.id)
+    const next = questions.filter((item) => item.id !== pendingDelete.id)
+    const fallback = next[Math.min(index, next.length - 1)]?.id ?? null
+    update({ ...current, questions: next })
+    if (selectedId === pendingDelete.id) setSelectedId(fallback)
+    if (expandedId === pendingDelete.id) setExpandedId(null)
+    setPendingDelete(null)
+    showToast('Pregunta eliminada.')
+  }
+
+  function handlePublish() {
+    if (!current.title.trim()) {
+      setPublishError('Ponle un título al cuestionario antes de publicarlo.')
+      titleInput.current?.focus()
+      return
+    }
+
+    const invalidIndex = questions.findIndex((item) => getQuestionIssue(item))
+    if (invalidIndex >= 0) {
+      const invalid = questions[invalidIndex]
+      setPublishError(
+        `Pregunta ${invalidIndex + 1}: ${getQuestionIssue(invalid)}`,
+      )
+      setSelectedId(invalid.id)
+      setExpandedId(invalid.id)
+      return
+    }
+
+    update({ ...current, status: 'published' })
+    showToast('¡Cuestionario publicado!')
+  }
+
+  const validation = isPublished
+    ? {
+        tone: 'bg-[#e4f5df] text-answer-green-shade',
+        icon: 'check_circle',
+        title: 'Publicado',
+        hint: `${count} preguntas · listo para jugar`,
+      }
+    : missing > 0
+      ? {
+          tone: 'bg-tertiary-fixed text-on-tertiary-fixed',
+          icon: 'warning',
+          title: `${count} / ${MIN_QUESTIONS_TO_PUBLISH} preguntas mínimas`,
+          hint:
+            missing === 1
+              ? 'Falta 1 pregunta para publicar'
+              : `Faltan ${missing} preguntas para publicar`,
+        }
+      : {
+          tone: 'bg-primary-fixed text-on-primary-fixed',
+          icon: 'task_alt',
+          title: `${count} preguntas`,
+          hint: 'Listo para publicar',
+        }
+
+  return (
+    <div className="flex min-h-svh flex-col bg-surface">
+      <TeacherHeader />
+
+      <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:gap-6 md:px-6 md:py-8 lg:px-8">
+          <Link
+            to="/docente"
+            className="inline-flex w-fit items-center gap-1 rounded-lg py-1 font-display text-label-md text-on-surface-variant transition-colors hover:text-primary"
+          >
+            <Icon name="arrow_back" className="text-[18px]" />
+            Mis cuestionarios
+          </Link>
+
+          <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-3">
+                <span className="font-display text-label-sm text-primary uppercase tracking-wider md:text-on-surface-variant">
+                  Editor de cuestionario
+                </span>
+                <Badge variant={isPublished ? 'green' : 'amber'}>
+                  <Icon
+                    name={isPublished ? 'check_circle' : 'edit_note'}
+                    className="text-[16px]"
+                  />
+                  {isPublished ? 'Publicado' : 'Borrador'}
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2">
+                <label htmlFor="quiz-title" className="sr-only">
+                  Título del cuestionario
+                </label>
+                <input
+                  ref={titleInput}
+                  id="quiz-title"
+                  value={current.title}
+                  onChange={(event) =>
+                    update({ ...current, title: event.target.value })
+                  }
+                  placeholder="Cuestionario sin título"
+                  maxLength={80}
+                  className="-ml-2 min-w-0 flex-1 truncate rounded-lg bg-transparent px-2 py-1 font-display text-headline-lg-mobile text-on-surface transition-colors placeholder:text-outline focus:bg-surface-container-low md:text-headline-md lg:max-w-lg lg:flex-none lg:field-sizing-content"
+                />
+                <button
+                  type="button"
+                  onClick={() => titleInput.current?.select()}
+                  aria-label="Editar título"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-container text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface md:bg-transparent"
+                >
+                  <Icon name="edit" className="text-[20px]" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+              <div
+                className={cn(
+                  'flex flex-col gap-2 rounded-xl px-4 py-2.5 lg:rounded-full',
+                  validation.tone,
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <Icon name={validation.icon} filled className="text-[20px]" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-display text-label-md">
+                      {validation.title}
+                    </span>
+                    <span className="font-body text-body-sm opacity-90">
+                      {validation.hint}
+                    </span>
+                  </div>
+                  <span className="font-display text-label-md lg:hidden">
+                    {Math.round(progress * 100)}%
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Preguntas mínimas para publicar"
+                  aria-valuemin={0}
+                  aria-valuemax={MIN_QUESTIONS_TO_PUBLISH}
+                  aria-valuenow={Math.min(count, MIN_QUESTIONS_TO_PUBLISH)}
+                  className="h-2 overflow-hidden rounded-full bg-surface-container-lowest/70 lg:hidden"
+                >
+                  <div
+                    className="h-full rounded-full bg-current transition-[width]"
+                    style={{ width: `${progress * 100}%` }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handlePublish}
+                disabled={!canPublish}
+                className={cn(
+                  'inline-flex min-h-14 items-center justify-center gap-2 rounded-xl px-6 font-display text-label-lg transition-all',
+                  canPublish
+                    ? 'bg-primary text-on-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container active:translate-y-1 active:shadow-none'
+                    : 'cursor-not-allowed bg-surface-container-highest text-on-surface-variant opacity-70',
+                )}
+              >
+                <Icon
+                  name={isPublished ? 'check' : canPublish ? 'publish' : 'lock'}
+                  className="text-[20px]"
+                />
+                {isPublished ? 'Publicado' : 'Publicar cuestionario'}
+              </button>
+            </div>
+          </section>
+
+          {publishError ? (
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-lg bg-error-container px-4 py-3 font-display text-label-md text-on-error-container"
+            >
+              <Icon name="error" className="text-[20px]" />
+              {publishError}
+            </p>
+          ) : null}
+
+          <Link
+            to={`/docente/cuestionarios/${current.id}/preguntas/nueva`}
+            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary font-display text-label-lg text-on-primary shadow-[0_4px_0_0_#1b1b21] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none lg:hidden"
+          >
+            <Icon name="add_circle" className="text-[22px]" />
+            Añadir pregunta
+          </Link>
+
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            <aside
+              aria-labelledby="questions-heading"
+              className="flex flex-col gap-3 lg:col-span-4 lg:rounded-xl lg:bg-surface-container-low lg:p-4"
+            >
+              <div className="flex items-center justify-between gap-2 px-1">
+                <h2
+                  id="questions-heading"
+                  className="font-display text-title-lg text-on-surface"
+                >
+                  <span className="lg:hidden">Preguntas ({count})</span>
+                  <span className="hidden lg:inline">Preguntas</span>
+                </h2>
+                <span className="font-body text-body-sm text-on-surface-variant lg:hidden">
+                  Toca para expandir
+                </span>
+                <Badge className="hidden bg-surface-container-highest lg:inline-flex">
+                  {count === 1 ? '1 pregunta' : `${count} preguntas`}
+                </Badge>
+              </div>
+
+              {count > 0 ? (
+                <ol className="flex flex-col gap-2">
+                  {questions.map((question, index) => (
+                    <QuestionRow
+                      key={question.id}
+                      question={question}
+                      index={index}
+                      total={count}
+                      isSelected={question.id === selectedId}
+                      isExpanded={question.id === expandedId}
+                      isDragging={question.id === draggingId}
+                      editHref={questionHref(question.id)}
+                      onSelect={() => setSelectedId(question.id)}
+                      onToggle={() =>
+                        setExpandedId((open) =>
+                          open === question.id ? null : question.id,
+                        )
+                      }
+                      onDuplicate={() => handleDuplicate(index)}
+                      onDelete={() => setPendingDelete(question)}
+                      onMove={(direction) => {
+                        focusAfterMove.current =
+                          moveQuestion(index, index + direction) ?? null
+                      }}
+                      onDragStart={() => setDraggingId(question.id)}
+                      onDragEnd={() => setDraggingId(null)}
+                      onDrop={() => {
+                        const from = questions.findIndex(
+                          (item) => item.id === draggingId,
+                        )
+                        if (from >= 0) moveQuestion(from, index)
+                        setDraggingId(null)
+                      }}
+                    />
+                  ))}
+                </ol>
+              ) : (
+                <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-lowest px-6 py-8 text-center lg:bg-surface-container">
+                  <Icon name="quiz" className="text-[36px] text-primary" />
+                  <p className="font-display text-title-lg text-on-surface">
+                    Aún no hay preguntas
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Añade al menos {MIN_QUESTIONS_TO_PUBLISH} para poder
+                    publicar.
+                  </p>
+                </div>
+              )}
+
+              <Link
+                to={`/docente/cuestionarios/${current.id}/preguntas/nueva`}
+                className="hidden min-h-14 items-center justify-center gap-2 rounded-xl bg-primary-fixed font-display text-label-lg text-on-primary-fixed shadow-sm transition-colors hover:bg-primary hover:text-on-primary lg:flex"
+              >
+                <Icon name="add" className="text-[22px]" />
+                Añadir pregunta
+              </Link>
+            </aside>
+
+            <section
+              aria-label="Vista previa de la pregunta"
+              className="hidden flex-col gap-8 rounded-xl bg-surface-container-lowest p-8 shadow-md lg:col-span-8 lg:flex"
+            >
+              {selected ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full bg-primary px-4 py-1 font-display text-label-md text-on-primary">
+                        Pregunta {selectedIndex + 1} de {count}
+                      </span>
+                      <Badge variant="blue">Opción múltiple</Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-surface-container-low px-3 py-1 font-display text-label-md text-on-surface">
+                        <Icon
+                          name="timer"
+                          className="text-[18px] text-on-surface-variant"
+                        />
+                        {selected.timeLimitSeconds} s
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-surface-container-low px-3 py-1 font-display text-label-md text-on-surface">
+                        <Icon
+                          name="bolt"
+                          className="text-[18px] text-on-surface-variant"
+                        />
+                        {selected.points} pts
+                      </span>
+                      <Link
+                        to={questionHref(selected.id)}
+                        className={buttonStyles({
+                          variant: 'neutral',
+                          size: 'md',
+                          className: 'min-h-10 gap-2 px-4',
+                        })}
+                      >
+                        <Icon name="edit" className="text-[18px]" />
+                        Editar pregunta
+                      </Link>
+                    </div>
+                  </div>
+
+                  <div className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl bg-surface-container-low px-8 py-10 text-center">
+                    <span className="font-display text-label-sm text-on-surface-variant uppercase tracking-wider">
+                      Vista previa del enunciado
+                    </span>
+                    <p className="font-display text-headline-md text-on-surface">
+                      {selected.prompt || (
+                        <span className="text-outline italic">
+                          Pregunta sin enunciado
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    {selected.options.map((option) => (
+                      <AnswerTile key={option.id} option={option} showCorrect />
+                    ))}
+                  </div>
+
+                  {getQuestionIssue(selected) ? (
+                    <p className="flex items-center gap-2 font-display text-label-md text-error">
+                      <Icon name="error" className="text-[18px]" />
+                      {getQuestionIssue(selected)}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <div className="flex min-h-80 flex-col items-center justify-center gap-2 text-center">
+                  <Icon name="preview" className="text-[40px] text-primary" />
+                  <p className="font-display text-title-lg text-on-surface">
+                    Selecciona una pregunta
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Aquí verás cómo la verán tus estudiantes.
+                  </p>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <p role="status" className="sr-only">
+        {liveMessage}
+      </p>
+      <Toast message={toast} />
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="¿Eliminar pregunta?"
+        description={`Se eliminará “${pendingDelete?.prompt || 'Pregunta sin enunciado'}”. Esta acción no se puede deshacer.`}
+        confirmLabel="Eliminar"
+        icon="delete"
+        confirmVariant="danger"
+        onConfirm={confirmDelete}
+        onClose={() => setPendingDelete(null)}
+      />
+
+      <TeacherFooter />
+      <TeacherBottomNav />
+    </div>
+  )
+}

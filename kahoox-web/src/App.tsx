@@ -3,6 +3,10 @@ import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
+import {
+  NewQuizRedirect,
+  QuizEditorRoute,
+} from './pages/teacher/QuizEditorPage'
 import { TeacherAccountPage } from './pages/teacher/TeacherAccountPage'
 import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage'
 import { TeacherLoginPage } from './pages/teacher/TeacherLoginPage'
@@ -21,11 +25,15 @@ function App() {
       <Route path="/docente/cuenta" element={<TeacherAccountPage />} />
       <Route
         path="/docente/cuestionarios/nuevo"
-        element={<PlaceholderPage title="Crear cuestionario" />}
+        element={<NewQuizRedirect />}
       />
       <Route
         path="/docente/cuestionarios/:quizId"
-        element={<PlaceholderPage title="Editor de cuestionario" />}
+        element={<QuizEditorRoute />}
+      />
+      <Route
+        path="/docente/cuestionarios/:quizId/preguntas/:questionId"
+        element={<PlaceholderPage title="Editor de pregunta" />}
       />
       <Route
         path="/docente/salas/:pin/espera"

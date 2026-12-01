@@ -25,7 +25,8 @@ export type Question = {
   options: AnswerOption[]
 }
 
-export type QuizCoverTone = 'biology' | 'history' | 'math' | 'literature'
+export type QuizCoverTone =
+  'biology' | 'history' | 'math' | 'literature' | 'general'
 
 export type QuizStatus = 'published' | 'draft'
 

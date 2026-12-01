@@ -8,27 +8,29 @@ import { quizToneStyles } from '../../components/quiz/quizToneStyles'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
-import { mockHistorySessions, mockQuizzes, mockRoom } from '../../data/mockData'
+import { mockHistorySessions, mockRoom } from '../../data/mockData'
+import { loadQuizzes } from '../../data/quizStore'
 import type { Quiz } from '../../data/types'
 import { cn } from '../../lib/cn'
 
 const LAUNCH_DELAY_MS = 700
 
-const publishedCount = mockQuizzes.filter(
-  (quiz) => quiz.status === 'published',
-).length
-
 function normalize(value: string) {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
 }
 
-function toneForQuiz(quizId: string) {
-  const quiz = mockQuizzes.find((item) => item.id === quizId)
+function toneForQuiz(quizzes: Quiz[], quizId: string) {
+  const quiz = quizzes.find((item) => item.id === quizId)
   return quizToneStyles[quiz?.coverTone ?? 'biology']
 }
 
 export function TeacherDashboardPage() {
   const navigate = useNavigate()
+  const [quizzes] = useState(loadQuizzes)
   const [query, setQuery] = useState('')
   const [launchingQuiz, setLaunchingQuiz] = useState<Quiz | null>(null)
   const launchTimer = useRef<number | undefined>(undefined)
@@ -39,14 +41,18 @@ export function TeacherDashboardPage() {
   const visibleQuizzes = useMemo(() => {
     const normalizedQuery = normalize(query)
 
-    if (!normalizedQuery) return mockQuizzes
+    if (!normalizedQuery) return quizzes
 
-    return mockQuizzes.filter(
+    return quizzes.filter(
       (quiz) =>
         normalize(quiz.title).includes(normalizedQuery) ||
         normalize(quiz.subject).includes(normalizedQuery),
     )
-  }, [query])
+  }, [query, quizzes])
+
+  const publishedCount = quizzes.filter(
+    (quiz) => quiz.status === 'published',
+  ).length
 
   function handleLaunch(quiz: Quiz) {
     if (launchingQuiz) return
@@ -113,33 +119,33 @@ export function TeacherDashboardPage() {
             </h2>
 
             <div className="relative w-full md:max-w-xl">
-                <label htmlFor="quiz-search" className="sr-only">
-                  Buscar cuestionarios
-                </label>
-                <Icon
-                  name="search"
-                  className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[22px] text-on-surface-variant"
-                />
-                <input
-                  ref={searchInput}
-                  id="quiz-search"
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Buscar por título o materia…"
-                  autoComplete="off"
-                  className="h-12 w-full rounded-lg bg-surface-container-lowest pr-12 pl-12 font-body text-body-md text-on-surface shadow-sm placeholder:text-outline focus-visible:outline-primary-container md:rounded-xl [&::-webkit-search-cancel-button]:hidden"
-                />
-                {query ? (
-                  <button
-                    type="button"
-                    onClick={clearSearch}
-                    aria-label="Borrar búsqueda"
-                    className="absolute top-1/2 right-2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
-                  >
-                    <Icon name="close" className="text-[20px]" />
-                  </button>
-                ) : null}
+              <label htmlFor="quiz-search" className="sr-only">
+                Buscar cuestionarios
+              </label>
+              <Icon
+                name="search"
+                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[22px] text-on-surface-variant"
+              />
+              <input
+                ref={searchInput}
+                id="quiz-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Buscar por título o materia…"
+                autoComplete="off"
+                className="h-12 w-full rounded-lg bg-surface-container-lowest pr-12 pl-12 font-body text-body-md text-on-surface shadow-sm placeholder:text-outline focus-visible:outline-primary-container md:rounded-xl [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  aria-label="Borrar búsqueda"
+                  className="absolute top-1/2 right-2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+                >
+                  <Icon name="close" className="text-[20px]" />
+                </button>
+              ) : null}
             </div>
 
             <p role="status" className="sr-only">
@@ -211,7 +217,7 @@ export function TeacherDashboardPage() {
 
             <ul className="flex flex-col gap-2 md:hidden">
               {mockHistorySessions.map((session) => {
-                const tone = toneForQuiz(session.quizId)
+                const tone = toneForQuiz(quizzes, session.quizId)
 
                 return (
                   <li key={session.id}>
@@ -306,7 +312,7 @@ export function TeacherDashboardPage() {
                               aria-hidden="true"
                               className={cn(
                                 'h-2.5 w-2.5 shrink-0 rounded-full',
-                                toneForQuiz(session.quizId).dot,
+                                toneForQuiz(quizzes, session.quizId).dot,
                               )}
                             />
                             <span className="font-display text-title-lg text-on-surface">
