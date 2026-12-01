@@ -334,18 +334,6 @@ export function TeacherAccountPage() {
                 </div>
               </div>
 
-              <div className="relative hidden items-center justify-between gap-3 rounded-lg bg-surface-container-low p-4 md:flex">
-                <div className="flex min-w-0 flex-col">
-                  <span className="font-display text-label-sm text-on-surface-variant uppercase">
-                    Estado de cuenta
-                  </span>
-                  <span className="font-display text-label-md text-on-surface">
-                    {teacher.status} · {teacher.plan}
-                  </span>
-                </div>
-                <Icon name="verified" filled className="text-primary" />
-              </div>
-
               <Button
                 variant="danger"
                 size="md"

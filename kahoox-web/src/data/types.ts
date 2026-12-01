@@ -3,8 +3,6 @@ export type Teacher = {
   fullName: string
   email: string
   institution: string
-  plan: string
-  status: string
 }
 
 export type AnswerColor = 'red' | 'blue' | 'amber' | 'green'

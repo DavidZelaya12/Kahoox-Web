@@ -12,10 +12,8 @@ import { mockHistorySessions, mockQuizzes, mockRoom } from '../../data/mockData'
 import type { Quiz } from '../../data/types'
 import { cn } from '../../lib/cn'
 
-const ALL_SUBJECTS = 'all'
 const LAUNCH_DELAY_MS = 700
 
-const subjects = Array.from(new Set(mockQuizzes.map((quiz) => quiz.subject)))
 const publishedCount = mockQuizzes.filter(
   (quiz) => quiz.status === 'published',
 ).length
@@ -32,7 +30,6 @@ function toneForQuiz(quizId: string) {
 export function TeacherDashboardPage() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const [subject, setSubject] = useState(ALL_SUBJECTS)
   const [launchingQuiz, setLaunchingQuiz] = useState<Quiz | null>(null)
   const launchTimer = useRef<number | undefined>(undefined)
   const searchInput = useRef<HTMLInputElement>(null)
@@ -42,19 +39,14 @@ export function TeacherDashboardPage() {
   const visibleQuizzes = useMemo(() => {
     const normalizedQuery = normalize(query)
 
-    return mockQuizzes.filter((quiz) => {
-      const matchesSubject =
-        subject === ALL_SUBJECTS || quiz.subject === subject
-      const matchesQuery =
-        !normalizedQuery ||
+    if (!normalizedQuery) return mockQuizzes
+
+    return mockQuizzes.filter(
+      (quiz) =>
         normalize(quiz.title).includes(normalizedQuery) ||
-        normalize(quiz.subject).includes(normalizedQuery)
-
-      return matchesSubject && matchesQuery
-    })
-  }, [query, subject])
-
-  const hasActiveFilters = query.trim() !== '' || subject !== ALL_SUBJECTS
+        normalize(quiz.subject).includes(normalizedQuery),
+    )
+  }, [query])
 
   function handleLaunch(quiz: Quiz) {
     if (launchingQuiz) return
@@ -69,16 +61,10 @@ export function TeacherDashboardPage() {
     }, LAUNCH_DELAY_MS)
   }
 
-  function clearFilters() {
+  function clearSearch() {
     setQuery('')
-    setSubject(ALL_SUBJECTS)
     searchInput.current?.focus()
   }
-
-  const filterOptions = [
-    { value: ALL_SUBJECTS, label: `Todos (${mockQuizzes.length})` },
-    ...subjects.map((item) => ({ value: item, label: item })),
-  ]
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
@@ -126,8 +112,7 @@ export function TeacherDashboardPage() {
               Cuestionarios
             </h2>
 
-            <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:items-center lg:gap-6">
-              <div className="relative order-first lg:order-last lg:col-span-5">
+            <div className="relative w-full md:max-w-xl">
                 <label htmlFor="quiz-search" className="sr-only">
                   Buscar cuestionarios
                 </label>
@@ -148,44 +133,13 @@ export function TeacherDashboardPage() {
                 {query ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      setQuery('')
-                      searchInput.current?.focus()
-                    }}
+                    onClick={clearSearch}
                     aria-label="Borrar búsqueda"
                     className="absolute top-1/2 right-2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
                   >
                     <Icon name="close" className="text-[20px]" />
                   </button>
                 ) : null}
-              </div>
-
-              <div
-                role="group"
-                aria-label="Filtrar por materia"
-                className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pt-0.5 pb-1.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 lg:col-span-7 [&::-webkit-scrollbar]:hidden"
-              >
-                {filterOptions.map((option) => {
-                  const isActive = subject === option.value
-
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setSubject(option.value)}
-                      className={cn(
-                        'min-h-10 shrink-0 rounded-full px-4 py-2 font-display text-label-md transition-all',
-                        isActive
-                          ? 'bg-primary text-on-primary shadow-[0_3px_0_0_#1b1b21] active:translate-y-0.5 active:shadow-none md:bg-primary-fixed md:text-on-primary-fixed md:shadow-none'
-                          : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high md:bg-surface-container-low md:hover:bg-surface-container',
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  )
-                })}
-              </div>
             </div>
 
             <p role="status" className="sr-only">
@@ -213,19 +167,17 @@ export function TeacherDashboardPage() {
                   No encontramos cuestionarios
                 </p>
                 <p className="max-w-sm font-body text-body-sm text-on-surface-variant">
-                  Prueba con otro término o cambia el filtro de materia.
+                  Prueba con otro término de búsqueda.
                 </p>
-                {hasActiveFilters ? (
-                  <Button
-                    variant="neutral"
-                    size="md"
-                    onClick={clearFilters}
-                    className="mt-3 gap-2"
-                  >
-                    <Icon name="filter_alt_off" className="text-[20px]" />
-                    Limpiar búsqueda y filtros
-                  </Button>
-                ) : null}
+                <Button
+                  variant="neutral"
+                  size="md"
+                  onClick={clearSearch}
+                  className="mt-3 gap-2"
+                >
+                  <Icon name="close" className="text-[20px]" />
+                  Limpiar búsqueda
+                </Button>
               </div>
             )}
           </section>

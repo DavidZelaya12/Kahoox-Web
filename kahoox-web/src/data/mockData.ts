@@ -46,8 +46,6 @@ export const mockTeacher: Teacher = {
   fullName: 'María González',
   email: 'maria.gonzalez@colegio.edu',
   institution: 'Instituto Cervantes',
-  plan: 'Plan Escolar',
-  status: 'Activa',
 }
 
 const treatyQuestion: Question = {
