@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { StudentFinalPage } from './pages/student/StudentFinalPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
 import { StudentQuestionPage } from './pages/student/StudentQuestionPage'
@@ -78,7 +79,7 @@ function App() {
       />
       <Route
         path="/estudiante/sala/:pin/clasificacion"
-        element={<PlaceholderPage title="Clasificación final" />}
+        element={<StudentFinalPage />}
       />
       <Route
         path="*"
