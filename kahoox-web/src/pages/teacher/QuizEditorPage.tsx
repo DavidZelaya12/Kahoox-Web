@@ -441,9 +441,9 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
           <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-3">
-                <span className="font-display text-label-sm text-primary uppercase tracking-wider md:text-on-surface-variant">
+                <h1 className="font-display text-label-sm text-primary uppercase tracking-wider md:text-on-surface-variant">
                   Editor de cuestionario
-                </span>
+                </h1>
                 <Badge variant={isPublished ? 'green' : 'amber'}>
                   <Icon
                     name={isPublished ? 'check_circle' : 'edit_note'}
