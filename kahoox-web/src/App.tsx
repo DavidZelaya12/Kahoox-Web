@@ -10,6 +10,7 @@ import {
   QuizEditorRoute,
 } from './pages/teacher/QuizEditorPage'
 import { TeacherAccountPage } from './pages/teacher/TeacherAccountPage'
+import { TeacherLivePage } from './pages/teacher/TeacherLivePage'
 import { TeacherLobbyPage } from './pages/teacher/TeacherLobbyPage'
 import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage'
 import { TeacherLoginPage } from './pages/teacher/TeacherLoginPage'
@@ -39,6 +40,11 @@ function App() {
         element={<QuestionEditorRoute />}
       />
       <Route path="/docente/salas/:pin/espera" element={<TeacherLobbyPage />} />
+      <Route path="/docente/salas/:pin/en-vivo" element={<TeacherLivePage />} />
+      <Route
+        path="/docente/salas/:pin/clasificacion"
+        element={<PlaceholderPage title="Clasificación entre preguntas" />}
+      />
       <Route
         path="/docente/salas/:pin/resultados"
         element={<PlaceholderPage title="Resultados finales" />}
