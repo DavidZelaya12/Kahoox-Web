@@ -3,6 +3,7 @@ import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
+import { TeacherAccountPage } from './pages/teacher/TeacherAccountPage'
 import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage'
 import { TeacherLoginPage } from './pages/teacher/TeacherLoginPage'
 import { TeacherSignupPage } from './pages/teacher/TeacherSignupPage'
@@ -17,10 +18,7 @@ function App() {
         path="/docente/historial"
         element={<PlaceholderPage title="Historial docente" />}
       />
-      <Route
-        path="/docente/cuenta"
-        element={<PlaceholderPage title="Mi cuenta" />}
-      />
+      <Route path="/docente/cuenta" element={<TeacherAccountPage />} />
       <Route
         path="/docente/cuestionarios/nuevo"
         element={<PlaceholderPage title="Crear cuestionario" />}

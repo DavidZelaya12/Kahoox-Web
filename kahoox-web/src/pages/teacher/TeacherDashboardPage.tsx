@@ -7,6 +7,7 @@ import { QuizCard } from '../../components/quiz/QuizCard'
 import { quizToneStyles } from '../../components/quiz/quizToneStyles'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
+import { Toast } from '../../components/ui/Toast'
 import { mockHistorySessions, mockQuizzes, mockRoom } from '../../data/mockData'
 import type { Quiz } from '../../data/types'
 import { cn } from '../../lib/cn'
@@ -393,23 +394,15 @@ export function TeacherDashboardPage() {
         </div>
       </main>
 
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-28 z-50 flex justify-center md:inset-x-auto md:right-6 md:bottom-6"
-      >
-        {launchingQuiz ? (
-          <div className="flex items-center gap-3 rounded-xl bg-inverse-surface px-5 py-4 text-inverse-on-surface shadow-xl">
-            <Icon
-              name="sensors"
-              className="text-[22px] text-primary-fixed-dim"
-            />
-            <span className="font-display text-label-md">
-              Preparando sala para “{launchingQuiz.title}”…
-            </span>
-          </div>
-        ) : null}
-      </div>
+      <Toast
+        message={
+          launchingQuiz
+            ? `Preparando sala para “${launchingQuiz.title}”…`
+            : null
+        }
+        icon="sensors"
+        iconClassName="text-primary-fixed-dim"
+      />
 
       <TeacherFooter />
       <TeacherBottomNav active="cuestionarios" />
