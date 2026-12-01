@@ -3,6 +3,7 @@ import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
+import { TeacherDashboardPage } from './pages/teacher/TeacherDashboardPage'
 import { TeacherLoginPage } from './pages/teacher/TeacherLoginPage'
 import { TeacherSignupPage } from './pages/teacher/TeacherSignupPage'
 
@@ -11,10 +12,7 @@ function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/docente/login" element={<TeacherLoginPage />} />
-      <Route
-        path="/docente"
-        element={<PlaceholderPage title="Mis cuestionarios" />}
-      />
+      <Route path="/docente" element={<TeacherDashboardPage />} />
       <Route
         path="/docente/historial"
         element={<PlaceholderPage title="Historial docente" />}
@@ -26,6 +24,18 @@ function App() {
       <Route
         path="/docente/cuestionarios/nuevo"
         element={<PlaceholderPage title="Crear cuestionario" />}
+      />
+      <Route
+        path="/docente/cuestionarios/:quizId"
+        element={<PlaceholderPage title="Editor de cuestionario" />}
+      />
+      <Route
+        path="/docente/salas/:pin/espera"
+        element={<PlaceholderPage title="Sala de espera docente" />}
+      />
+      <Route
+        path="/docente/salas/:pin/resultados"
+        element={<PlaceholderPage title="Resultados finales" />}
       />
       <Route path="/docente/registro" element={<TeacherSignupPage />} />
       <Route path="/estudiante/unirse" element={<StudentJoinPage />} />

@@ -29,6 +29,8 @@ export type Question = {
 
 export type QuizCoverTone = 'biology' | 'history' | 'math' | 'literature'
 
+export type QuizStatus = 'published' | 'draft'
+
 export type Quiz = {
   id: string
   title: string
@@ -37,6 +39,7 @@ export type Quiz = {
   questionCount: number
   updatedLabel: string
   coverTone: QuizCoverTone
+  status: QuizStatus
   questions: Question[]
 }
 
@@ -63,6 +66,7 @@ export type Player = {
 
 export type HistorySession = {
   id: string
+  pin: string
   quizId: string
   quizTitle: string
   dateLabel: string

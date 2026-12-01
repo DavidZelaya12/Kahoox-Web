@@ -170,6 +170,7 @@ export const mockQuizzes: Quiz[] = [
     questionCount: 12,
     updatedLabel: 'Editado hace 2 días',
     coverTone: 'biology',
+    status: 'published',
     questions: [],
   },
   {
@@ -181,6 +182,7 @@ export const mockQuizzes: Quiz[] = [
     questionCount: 10,
     updatedLabel: 'Editado hace 5 días',
     coverTone: 'history',
+    status: 'published',
     questions: [treatyQuestion],
   },
   {
@@ -192,6 +194,7 @@ export const mockQuizzes: Quiz[] = [
     questionCount: 10,
     updatedLabel: 'Editado hace 1 semana',
     coverTone: 'math',
+    status: 'published',
     questions: [],
   },
   {
@@ -203,6 +206,7 @@ export const mockQuizzes: Quiz[] = [
     questionCount: 20,
     updatedLabel: 'Editado hace 3 semanas',
     coverTone: 'literature',
+    status: 'published',
     questions: [],
   },
   {
@@ -212,8 +216,9 @@ export const mockQuizzes: Quiz[] = [
     description:
       'Repaso de operaciones, geometría y álgebra para preparar la clase.',
     questionCount: 7,
-    updatedLabel: 'Borrador',
+    updatedLabel: 'Editado hoy',
     coverTone: 'math',
+    status: 'draft',
     questions: mathQuestions,
   },
 ]
@@ -365,6 +370,7 @@ export const mockCurrentPlayer: Player = mockFinalLeaderboard[1]
 export const mockHistorySessions: HistorySession[] = [
   {
     id: 'session-biology',
+    pin: '371845',
     quizId: 'biologia-celular',
     quizTitle: 'Biología Celular 101',
     dateLabel: '14 may 2025',
@@ -373,6 +379,7 @@ export const mockHistorySessions: HistorySession[] = [
   },
   {
     id: 'session-history',
+    pin: '529604',
     quizId: 'historia-universal',
     quizTitle: 'Historia Universal',
     dateLabel: '11 may 2025',
@@ -381,6 +388,7 @@ export const mockHistorySessions: HistorySession[] = [
   },
   {
     id: 'session-algebra',
+    pin: '604217',
     quizId: 'algebra-lineal',
     quizTitle: 'Álgebra Lineal y Matrices',
     dateLabel: '06 may 2025',
@@ -389,6 +397,7 @@ export const mockHistorySessions: HistorySession[] = [
   },
   {
     id: 'session-literature',
+    pin: '218930',
     quizId: 'literatura-siglo-xx',
     quizTitle: 'Literatura del Siglo XX',
     dateLabel: '29 abr 2025',
