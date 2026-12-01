@@ -3,6 +3,7 @@ import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { StudentJoinPage } from './pages/student/StudentJoinPage'
 import { StudentProfilePage } from './pages/student/StudentProfilePage'
+import { StudentQuestionPage } from './pages/student/StudentQuestionPage'
 import { StudentWaitingPage } from './pages/student/StudentWaitingPage'
 import { QuestionEditorRoute } from './pages/teacher/QuestionEditorPage'
 import {
@@ -58,6 +59,22 @@ function App() {
       <Route
         path="/estudiante/sala/:pin/espera"
         element={<StudentWaitingPage />}
+      />
+      <Route
+        path="/estudiante/sala/:pin/pregunta"
+        element={<StudentQuestionPage />}
+      />
+      <Route
+        path="/estudiante/sala/:pin/enviada"
+        element={<PlaceholderPage title="Respuesta enviada" />}
+      />
+      <Route
+        path="/estudiante/sala/:pin/resultado"
+        element={<PlaceholderPage title="Resultado de pregunta" />}
+      />
+      <Route
+        path="/estudiante/sala/:pin/clasificacion"
+        element={<PlaceholderPage title="Clasificación final" />}
       />
       <Route
         path="*"
