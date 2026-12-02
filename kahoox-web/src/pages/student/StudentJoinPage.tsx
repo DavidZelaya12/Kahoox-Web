@@ -9,6 +9,7 @@ import { StudentFooter } from '../../components/layout/StudentFooter'
 import { StudentHeader } from '../../components/layout/StudentHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
+import { isJoinableRoom } from '../../data/liveRoom'
 import { mockRoom } from '../../data/mockData'
 
 function formatRoomCode(value: string) {
@@ -24,17 +25,18 @@ export function StudentJoinPage() {
 
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [connecting, setConnecting] = useState(false)
+  const [connectingPin, setConnectingPin] = useState<string | null>(null)
+  const connecting = connectingPin !== null
 
   useEffect(() => {
-    if (!connecting) return
+    if (!connectingPin) return
 
     const timer = window.setTimeout(
-      () => navigate(`/estudiante/sala/${mockRoom.pin}/perfil`),
+      () => navigate(`/estudiante/sala/${connectingPin}/perfil`),
       700,
     )
     return () => window.clearTimeout(timer)
-  }, [connecting, navigate])
+  }, [connectingPin, navigate])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -49,14 +51,16 @@ export function StudentJoinPage() {
       return
     }
 
-    if (digits !== mockRoom.pin) {
+    // Vale la sala del dataset o cualquier sala abierta en este navegador
+    // (p. ej. un Modo Blitz lanzado en otra pestaña).
+    if (digits !== mockRoom.pin && !isJoinableRoom(digits)) {
       setError('Ese código no coincide con ninguna sala activa.')
       inputRef.current?.focus()
       return
     }
 
     setError(null)
-    setConnecting(true)
+    setConnectingPin(digits)
   }
 
   function fillDemoCode() {

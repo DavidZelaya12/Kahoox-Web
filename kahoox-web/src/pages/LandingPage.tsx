@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom'
 import { Logo } from '../components/brand/Logo'
 import { RoleCard } from '../components/landing/RoleCard'
 import { Badge } from '../components/ui/Badge'
+import { Icon } from '../components/ui/Icon'
 
 export function LandingPage() {
   return (
@@ -68,6 +70,45 @@ export function LandingPage() {
             ctaIconMobile="pin"
             href="/estudiante/unirse"
           />
+        </section>
+
+        <section
+          aria-labelledby="blitz-heading"
+          className="relative mt-4 flex flex-col gap-4 overflow-hidden rounded-xl bg-inverse-surface p-6 text-inverse-on-surface shadow-md md:mt-8 md:flex-row md:items-center md:justify-between md:gap-8 md:p-8"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-10 -right-6 text-tertiary-fixed-dim/15"
+          >
+            <Icon name="bolt" filled className="text-[160px]" />
+          </span>
+          <div className="relative flex items-start gap-4">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-tertiary-fixed-dim text-on-tertiary-fixed md:h-16 md:w-16">
+              <Icon name="bolt" filled className="text-[30px] md:text-4xl" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="font-display text-label-sm text-tertiary-fixed-dim uppercase tracking-widest">
+                Sin cuenta · nada se guarda
+              </span>
+              <h2
+                id="blitz-heading"
+                className="font-display text-headline-sm font-bold md:text-headline-md"
+              >
+                Modo Blitz
+              </h2>
+              <p className="font-body text-body-md opacity-80 md:text-body-lg">
+                Escribe unas preguntas y lanza una partida en vivo al
+                instante, sin iniciar sesión.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/blitz"
+            className="relative inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-tertiary-fixed-dim px-6 font-display text-label-lg font-bold text-on-tertiary-fixed shadow-[0_4px_0_0_var(--color-on-tertiary-fixed-variant)] transition-all hover:brightness-105 active:translate-y-1 active:shadow-none"
+          >
+            Crear un Blitz
+            <Icon name="arrow_forward" className="text-[22px]" />
+          </Link>
         </section>
 
         <footer className="mt-8 hidden items-center justify-center gap-4 text-on-surface-variant md:mt-14 md:flex">
