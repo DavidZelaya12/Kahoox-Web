@@ -219,18 +219,46 @@ function QuestionRow({
               {issue}
             </p>
           ) : null}
-          <Link
-            to={editHref}
-            className={buttonStyles({
-              variant: 'neutral',
-              size: 'md',
-              fullWidth: true,
-              className: 'gap-2',
-            })}
-          >
-            <Icon name="edit" className="text-[20px]" />
-            Editar pregunta
-          </Link>
+          <div className="flex gap-2">
+            {/* Arrastrar no funciona en pantallas táctiles: mover con botones. */}
+            <button
+              type="button"
+              onClick={() => onMove(-1)}
+              disabled={index === 0}
+              aria-label={`Subir pregunta ${number}`}
+              className={buttonStyles({
+                variant: 'neutral',
+                size: 'md',
+                className: 'w-12 shrink-0 px-0',
+              })}
+            >
+              <Icon name="arrow_upward" className="text-[20px]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onMove(1)}
+              disabled={index === total - 1}
+              aria-label={`Bajar pregunta ${number}`}
+              className={buttonStyles({
+                variant: 'neutral',
+                size: 'md',
+                className: 'w-12 shrink-0 px-0',
+              })}
+            >
+              <Icon name="arrow_downward" className="text-[20px]" />
+            </button>
+            <Link
+              to={editHref}
+              className={buttonStyles({
+                variant: 'neutral',
+                size: 'md',
+                className: 'flex-1 gap-2',
+              })}
+            >
+              <Icon name="edit" className="text-[20px]" />
+              Editar pregunta
+            </Link>
+          </div>
         </div>
       ) : null}
     </li>

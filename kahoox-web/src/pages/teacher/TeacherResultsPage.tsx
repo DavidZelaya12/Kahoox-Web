@@ -286,6 +286,10 @@ export function TeacherResultsPage() {
                   </li>
                 ))}
               </ol>
+              <p className="px-1 font-body text-body-sm text-on-surface-variant md:hidden">
+                Mostrando los {leaderboard.length} primeros de {playerCount}{' '}
+                estudiantes.
+              </p>
 
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
