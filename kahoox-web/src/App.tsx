@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
+import { RequireTeacher } from './components/auth/RequireTeacher'
 import { Icon } from './components/ui/Icon'
 import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
@@ -126,37 +127,39 @@ function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/docente/login" element={<TeacherLoginPage />} />
-        <Route path="/docente" element={<TeacherDashboardPage />} />
-        <Route path="/docente/historial" element={<TeacherHistoryPage />} />
-        <Route path="/docente/cuenta" element={<TeacherAccountPage />} />
-        <Route
-          path="/docente/cuestionarios/nuevo"
-          element={<NewQuizRedirect />}
-        />
-        <Route
-          path="/docente/cuestionarios/:quizId"
-          element={<QuizEditorRoute />}
-        />
-        <Route
-          path="/docente/cuestionarios/:quizId/preguntas/:questionId"
-          element={<QuestionEditorRoute />}
-        />
-        <Route
-          path="/docente/salas/:pin/espera"
-          element={<TeacherLobbyPage />}
-        />
-        <Route
-          path="/docente/salas/:pin/en-vivo"
-          element={<TeacherLivePage />}
-        />
-        <Route
-          path="/docente/salas/:pin/clasificacion"
-          element={<TeacherLeaderboardPage />}
-        />
-        <Route
-          path="/docente/salas/:pin/resultados"
-          element={<TeacherResultsPage />}
-        />
+        <Route element={<RequireTeacher />}>
+          <Route path="/docente" element={<TeacherDashboardPage />} />
+          <Route path="/docente/historial" element={<TeacherHistoryPage />} />
+          <Route path="/docente/cuenta" element={<TeacherAccountPage />} />
+          <Route
+            path="/docente/cuestionarios/nuevo"
+            element={<NewQuizRedirect />}
+          />
+          <Route
+            path="/docente/cuestionarios/:quizId"
+            element={<QuizEditorRoute />}
+          />
+          <Route
+            path="/docente/cuestionarios/:quizId/preguntas/:questionId"
+            element={<QuestionEditorRoute />}
+          />
+          <Route
+            path="/docente/salas/:pin/espera"
+            element={<TeacherLobbyPage />}
+          />
+          <Route
+            path="/docente/salas/:pin/en-vivo"
+            element={<TeacherLivePage />}
+          />
+          <Route
+            path="/docente/salas/:pin/clasificacion"
+            element={<TeacherLeaderboardPage />}
+          />
+          <Route
+            path="/docente/salas/:pin/resultados"
+            element={<TeacherResultsPage />}
+          />
+        </Route>
         <Route path="/docente/registro" element={<TeacherSignupPage />} />
         <Route path="/estudiante/unirse" element={<StudentJoinPage />} />
         <Route

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import type { TeacherLoginState } from '../../components/auth/RequireTeacher'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
 import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Badge } from '../../components/ui/Badge'
@@ -19,6 +19,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function TeacherLoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const redirectTo =
+    (location.state as TeacherLoginState | null)?.from ?? '/docente'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -57,7 +60,7 @@ export function TeacherLoginPage() {
       'mockTeacher',
       JSON.stringify({ ...mockTeacher, email: normalizedEmail }),
     )
-    navigate('/docente')
+    navigate(redirectTo, { replace: true })
   }
 
   function handleForgotPassword() {
@@ -79,9 +82,9 @@ export function TeacherLoginPage() {
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <TeacherHeader active="cuestionarios" />
+      <TeacherHeader guest />
 
-      <main className="flex flex-1 flex-col pt-16 pb-24 md:pb-0">
+      <main className="flex flex-1 flex-col pt-16">
         <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-6 md:px-6 md:py-8 lg:px-8">
           <div className="mx-auto w-full max-w-md md:py-8">
             <section
@@ -273,7 +276,6 @@ export function TeacherLoginPage() {
       </main>
 
       <TeacherFooter />
-      <TeacherBottomNav active="cuestionarios" />
     </div>
   )
 }

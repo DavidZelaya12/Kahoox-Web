@@ -5,7 +5,6 @@ import {
   type FormEvent,
 } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
 import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Badge } from '../../components/ui/Badge'
@@ -166,9 +165,9 @@ export function TeacherSignupPage() {
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <TeacherHeader />
+      <TeacherHeader guest />
 
-      <main className="flex flex-1 flex-col pt-16 pb-24 md:pb-0">
+      <main className="flex flex-1 flex-col pt-16">
         <section className="relative flex flex-1 flex-col overflow-hidden px-4 py-4 md:px-6 md:py-8 lg:px-8">
           <div
             aria-hidden="true"
@@ -506,7 +505,6 @@ export function TeacherSignupPage() {
       </main>
 
       <TeacherFooter />
-      <TeacherBottomNav active="cuestionarios" />
     </div>
   )
 }
