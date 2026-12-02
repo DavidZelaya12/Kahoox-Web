@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn'
 import { Logo } from '../brand/Logo'
 import { Badge } from '../ui/Badge'
 import { Icon } from '../ui/Icon'
+import { ThemeToggle } from '../ui/ThemeToggle'
 
 export type TeacherNavItem = 'cuestionarios' | 'historial' | 'cuenta'
 
@@ -34,12 +35,12 @@ export function TeacherHeader({ active, guest = false }: TeacherHeaderProps) {
             <Link
               to="/"
               aria-label="Volver al inicio"
-              className="rounded-lg font-display text-[22px] font-extrabold tracking-[-0.03em] text-primary md:hidden"
+              className="rounded-lg font-display text-[22px] font-extrabold tracking-[-0.03em] text-ink-primary md:hidden"
             >
               kahux
             </Link>
           ) : (
-            <span className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-primary md:hidden">
+            <span className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-ink-primary md:hidden">
               kahux
             </span>
           )}
@@ -49,39 +50,42 @@ export function TeacherHeader({ active, guest = false }: TeacherHeaderProps) {
         </div>
 
         {guest ? null : (
-          <>
-            <nav
-              aria-label="Navegación docente"
-              className="hidden items-center gap-1 md:flex"
-            >
-              {navItems.map((item) => (
-                <Link
-                  key={item.id}
-                  to={item.to}
-                  aria-current={active === item.id ? 'page' : undefined}
-                  className={cn(
-                    'rounded-lg px-4 py-2 font-display text-label-md transition-colors',
-                    active === item.id
-                      ? 'bg-primary-fixed font-bold text-on-primary-fixed'
-                      : 'text-on-surface-variant hover:text-on-surface',
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-
-            <div className="flex shrink-0 items-center gap-3 md:gap-4">
+          <nav
+            aria-label="Navegación docente"
+            className="hidden items-center gap-1 md:flex"
+          >
+            {navItems.map((item) => (
               <Link
-                to="/docente/cuenta"
-                aria-label="Mi cuenta"
-                className="grid h-8 w-8 place-items-center rounded-full bg-primary text-on-primary transition-colors hover:bg-primary-container"
+                key={item.id}
+                to={item.to}
+                aria-current={active === item.id ? 'page' : undefined}
+                className={cn(
+                  'rounded-lg px-4 py-2 font-display text-label-md transition-colors',
+                  active === item.id
+                    ? 'bg-primary-fixed font-bold text-on-primary-fixed'
+                    : 'text-on-surface-variant hover:text-on-surface',
+                )}
               >
-                <Icon name="person" className="text-[18px]" />
+                {item.label}
               </Link>
-            </div>
-          </>
+            ))}
+          </nav>
         )}
+
+        <div className="flex shrink-0 items-center gap-1 md:gap-2">
+          <ThemeToggle />
+          {guest ? null : (
+            <Link
+              to="/docente/cuenta"
+              aria-label="Mi cuenta"
+              className="group grid h-11 w-11 place-items-center rounded-full"
+            >
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-on-primary transition-colors group-hover:bg-primary-container">
+                <Icon name="person" className="text-[18px]" />
+              </span>
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   )

@@ -115,7 +115,7 @@ function RouteFallback() {
   return (
     <div
       role="status"
-      className="grid min-h-svh place-items-center bg-surface text-primary"
+      className="grid min-h-svh place-items-center bg-surface text-ink-primary"
     >
       <Icon
         name="progress_activity"

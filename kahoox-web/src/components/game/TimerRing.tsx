@@ -54,7 +54,7 @@ export function TimerRing({
           strokeDashoffset={CIRCUMFERENCE * (1 - ratio)}
           className={cn(
             'transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none',
-            isWarning ? 'stroke-error' : 'stroke-primary',
+            isWarning ? 'stroke-ink-error' : 'stroke-ink-primary',
           )}
         />
       </svg>
@@ -63,7 +63,7 @@ export function TimerRing({
         className={cn(
           'relative font-display font-extrabold tabular-nums',
           size === 'lg' ? 'text-headline-lg' : 'text-headline-sm',
-          isWarning ? 'text-error' : 'text-on-surface',
+          isWarning ? 'text-ink-error' : 'text-on-surface',
         )}
       >
         {secondsLeft}

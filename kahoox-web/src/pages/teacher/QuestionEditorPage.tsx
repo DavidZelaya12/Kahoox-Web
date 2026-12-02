@@ -100,10 +100,10 @@ function QuestionEditorPage({
   if (!quiz || !question || !original) {
     return (
       <div className="flex min-h-svh flex-col bg-surface">
-        <TeacherHeader />
+        <TeacherHeader active="cuestionarios" />
         <main className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0">
           <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
-            <Icon name="search_off" className="text-[40px] text-primary" />
+            <Icon name="search_off" className="text-[40px] text-ink-primary" />
             <h1 className="font-display text-headline-sm text-on-surface">
               No encontramos esta pregunta
             </h1>
@@ -120,7 +120,7 @@ function QuestionEditorPage({
           </div>
         </main>
         <TeacherFooter />
-        <TeacherBottomNav />
+        <TeacherBottomNav active="cuestionarios" />
       </div>
     )
   }
@@ -261,7 +261,7 @@ function QuestionEditorPage({
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <TeacherHeader />
+      <TeacherHeader active="cuestionarios" />
 
       <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
         <form
@@ -272,7 +272,7 @@ function QuestionEditorPage({
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex w-fit items-center gap-1 rounded-lg py-1 font-display text-label-md text-on-surface-variant transition-colors hover:text-primary"
+            className="inline-flex w-fit items-center gap-1 rounded-lg py-1 font-display text-label-md text-on-surface-variant transition-colors hover:text-ink-primary"
           >
             <Icon name="arrow_back" className="text-[18px]" />
             <span className="max-w-[60vw] truncate">
@@ -282,7 +282,7 @@ function QuestionEditorPage({
 
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div className="flex min-w-0 flex-col gap-1">
-              <span className="hidden font-display text-label-sm text-primary uppercase tracking-widest md:block">
+              <span className="hidden font-display text-label-sm text-ink-primary uppercase tracking-widest md:block">
                 Pregunta {number} · {isNew ? 'Nueva' : 'Edición'}
               </span>
               <div className="flex items-center gap-2">
@@ -307,7 +307,7 @@ function QuestionEditorPage({
               <Button
                 type="submit"
                 size="md"
-                className="hidden min-h-14 gap-2 bg-primary px-8 shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container md:inline-flex"
+                className="hidden min-h-14 gap-2 px-8 md:inline-flex"
               >
                 <Icon name="save" className="text-[20px]" />
                 Guardar pregunta
@@ -338,7 +338,7 @@ function QuestionEditorPage({
                   className={cn(
                     'font-display text-label-sm',
                     current.prompt.length >= PROMPT_MAX_LENGTH
-                      ? 'text-error'
+                      ? 'text-ink-error'
                       : 'text-on-surface-variant',
                   )}
                   aria-live="polite"
@@ -363,13 +363,13 @@ function QuestionEditorPage({
                 }
                 className={cn(
                   'min-h-28 w-full resize-none rounded-xl bg-surface-container-low px-4 py-3 font-display text-title-lg text-on-surface outline-none transition-colors placeholder:text-outline focus:bg-surface-container md:min-h-40 md:px-6 md:py-5 md:text-headline-sm',
-                  errors.prompt && 'ring-2 ring-error',
+                  errors.prompt && 'ring-2 ring-ink-error',
                 )}
               />
               {errors.prompt ? (
                 <p
                   id="question-prompt-error"
-                  className="flex items-center gap-1 font-body text-body-sm text-error"
+                  className="flex items-center gap-1 font-body text-body-sm text-ink-error"
                 >
                   <Icon name="error" className="text-[16px]" />
                   {errors.prompt}
@@ -424,7 +424,7 @@ function QuestionEditorPage({
                   className={cn(
                     'flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:outline-3 focus-within:outline-primary-container md:min-h-52',
                     dragOver
-                      ? 'border-primary bg-primary-fixed/50'
+                      ? 'border-ink-primary bg-primary-fixed/50'
                       : 'border-outline-variant bg-surface-container-low hover:bg-surface-container',
                   )}
                 >
@@ -442,7 +442,7 @@ function QuestionEditorPage({
                       )}
                     />
                   </span>
-                  <span className="font-display text-label-lg text-primary">
+                  <span className="font-display text-label-lg text-ink-primary">
                     {processingImage ? 'Procesando…' : 'Subir imagen'}
                   </span>
                   <span className="font-body text-body-sm text-on-surface-variant">
@@ -464,7 +464,7 @@ function QuestionEditorPage({
               {errors.image ? (
                 <p
                   role="alert"
-                  className="flex items-center gap-1 font-body text-body-sm text-error"
+                  className="flex items-center gap-1 font-body text-body-sm text-ink-error"
                 >
                   <Icon name="error" className="text-[16px]" />
                   {errors.image}
@@ -476,7 +476,7 @@ function QuestionEditorPage({
                 id="time-heading"
                 className="flex items-center gap-2 font-display text-label-lg text-on-surface"
               >
-                <Icon name="timer" className="text-[22px] text-primary" />
+                <Icon name="timer" className="text-[22px] text-ink-primary" />
                 Tiempo límite
               </h2>
               <div
@@ -496,7 +496,7 @@ function QuestionEditorPage({
                       className={cn(
                         'min-h-12 rounded-lg font-display text-label-lg transition-all md:rounded-full',
                         isActive
-                          ? 'bg-primary text-on-primary shadow-[0_3px_0_0_#1b1b21] md:shadow-none'
+                          ? 'bg-primary text-on-primary shadow-[0_3px_0_0_var(--color-primary-shade)] md:shadow-none'
                           : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
                       )}
                     >
@@ -539,7 +539,7 @@ function QuestionEditorPage({
                         'flex min-h-16 items-center gap-3 rounded-xl bg-surface-container-lowest p-2 shadow-sm md:min-h-24 md:gap-4 md:p-4',
                         answerFieldStyles[option.color],
                         option.isCorrect &&
-                          'ring-2 ring-primary md:ring-4 md:ring-white/70',
+                          'ring-2 ring-ink-primary md:ring-4 md:ring-white/70',
                       )}
                     >
                       <span
@@ -596,7 +596,7 @@ function QuestionEditorPage({
                 <p
                   id="answers-error"
                   role="alert"
-                  className="flex items-center gap-1 px-1 font-body text-body-sm text-error"
+                  className="flex items-center gap-1 px-1 font-body text-body-sm text-ink-error"
                 >
                   <Icon name="error" className="text-[16px]" />
                   {errors.answers}
@@ -608,7 +608,7 @@ function QuestionEditorPage({
           <Button
             type="submit"
             fullWidth
-            className="gap-2 bg-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container md:hidden"
+            className="gap-2 md:hidden"
           >
             <Icon name="save" className="text-[20px]" />
             Guardar pregunta
@@ -672,7 +672,7 @@ function QuestionEditorPage({
       />
 
       <TeacherFooter />
-      <TeacherBottomNav />
+      <TeacherBottomNav active="cuestionarios" />
     </div>
   )
 }

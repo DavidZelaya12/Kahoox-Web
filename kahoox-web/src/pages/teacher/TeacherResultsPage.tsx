@@ -26,11 +26,12 @@ import { getQuiz } from '../../data/quizStore'
 import { cn } from '../../lib/cn'
 import { downloadCsv } from '../../lib/downloadCsv'
 import { useHostMode } from '../../lib/hostMode'
+import { formatNumber } from '../../lib/format'
 
 function accuracyTone(value: number) {
   if (value >= 80) return { bar: 'bg-primary', text: 'text-on-surface' }
   if (value >= 60) return { bar: 'bg-secondary', text: 'text-on-surface' }
-  return { bar: 'bg-error', text: 'text-error' }
+  return { bar: 'bg-error', text: 'text-ink-error' }
 }
 
 function useResultsExit() {
@@ -54,7 +55,7 @@ function NoResults() {
         className={`flex flex-1 items-center justify-center px-4 pt-16 ${mainPadding}`}
       >
         <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
-          <Icon name="leaderboard" className="text-[40px] text-primary" />
+          <Icon name="leaderboard" className="text-[40px] text-ink-primary" />
           <h1 className="font-display text-headline-sm text-on-surface">
             Todavía no hay resultados
           </h1>
@@ -159,7 +160,7 @@ export function TeacherResultsPage() {
                   <Icon name="trophy" className="text-[16px] md:hidden" />
                   Sesión finalizada
                 </Badge>
-                <span className="font-display text-label-md text-primary-fixed md:text-on-surface-variant">
+                <span className="font-display text-label-md text-on-primary-muted md:text-on-surface-variant">
                   {dateLabel} · {questionCount} preguntas · {playerCount}{' '}
                   estudiantes
                 </span>
@@ -167,12 +168,12 @@ export function TeacherResultsPage() {
               <h1 className="font-display text-headline-lg-mobile md:text-display-lg">
                 Resultados finales
               </h1>
-              <p className="truncate font-body text-body-md text-primary-fixed md:text-on-surface-variant">
+              <p className="truncate font-body text-body-md text-on-primary-muted md:text-on-surface-variant">
                 Cuestionario: {title}
               </p>
               <div className="mt-2 grid grid-cols-2 gap-3 md:hidden">
                 <div className="rounded-lg bg-black/20 p-3">
-                  <span className="block font-display text-label-sm text-primary-fixed">
+                  <span className="block font-display text-label-sm text-on-primary-muted">
                     Precisión media
                   </span>
                   <span className="font-display text-headline-sm">
@@ -180,7 +181,7 @@ export function TeacherResultsPage() {
                   </span>
                 </div>
                 <div className="rounded-lg bg-black/20 p-3">
-                  <span className="block font-display text-label-sm text-primary-fixed">
+                  <span className="block font-display text-label-sm text-on-primary-muted">
                     Preguntas
                   </span>
                   <span className="font-display text-headline-sm">
@@ -204,7 +205,7 @@ export function TeacherResultsPage() {
                 className={buttonStyles({
                   size: 'md',
                   className:
-                    'min-h-12 gap-2 bg-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container',
+                    'min-h-12 gap-2',
                 })}
               >
                 <Icon name={exit.exitLink.icon} className="text-[20px]" />
@@ -248,7 +249,7 @@ export function TeacherResultsPage() {
                 >
                   <Icon
                     name="leaderboard"
-                    className="hidden text-[24px] text-primary md:inline-block"
+                    className="hidden text-[24px] text-ink-primary md:inline-block"
                   />
                   Clasificación general
                 </h2>
@@ -275,8 +276,8 @@ export function TeacherResultsPage() {
                       </span>
                     </span>
                     <span className="flex flex-col items-end font-display leading-none">
-                      <span className="text-title-lg text-primary tabular-nums">
-                        {player.score.toLocaleString('es')}
+                      <span className="text-title-lg text-ink-primary tabular-nums">
+                        {formatNumber(player.score)}
                       </span>
                       <span className="text-label-sm text-on-surface-variant">
                         pts
@@ -352,7 +353,7 @@ export function TeacherResultsPage() {
                           </span>
                         </td>
                         <td className="px-4 py-4 text-right font-display text-title-lg text-on-surface tabular-nums">
-                          {player.score.toLocaleString('es')}
+                          {formatNumber(player.score)}
                         </td>
                       </tr>
                     ))}
@@ -376,7 +377,7 @@ export function TeacherResultsPage() {
                 >
                   <Icon
                     name="bar_chart"
-                    className="text-[24px] text-secondary"
+                    className="text-[24px] text-ink-secondary"
                   />
                   Precisión por pregunta
                 </h2>
@@ -454,7 +455,7 @@ export function TeacherResultsPage() {
                 size: 'lg',
                 fullWidth: true,
                 className:
-                  'gap-2 bg-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container md:w-auto md:px-10',
+                  'gap-2 md:w-auto md:px-10',
               })}
             >
               <Icon name={exit.exitLink.icon} className="text-[22px]" />

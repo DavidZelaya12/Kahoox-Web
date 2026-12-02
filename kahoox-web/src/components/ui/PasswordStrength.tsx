@@ -17,15 +17,15 @@ const levelStyles: Record<
   },
   1: {
     bar: 'bg-error',
-    text: 'text-error',
+    text: 'text-ink-error',
   },
   2: {
     bar: 'bg-tertiary-fixed-dim',
-    text: 'text-on-tertiary-fixed-variant',
+    text: 'text-ink-tertiary',
   },
   3: {
     bar: 'bg-secondary',
-    text: 'text-secondary',
+    text: 'text-ink-secondary',
   },
 }
 

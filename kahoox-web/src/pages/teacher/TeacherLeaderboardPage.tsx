@@ -90,7 +90,7 @@ export function TeacherLeaderboardPage() {
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3 rounded-full bg-primary-fixed px-4 py-2 text-on-primary-fixed md:rounded-xl md:bg-surface-container-lowest md:px-6 md:py-3 md:text-on-surface md:shadow-sm">
-                <Icon name="groups" className="text-[24px] text-primary" />
+                <Icon name="groups" className="text-[24px] text-ink-primary" />
                 <span className="flex flex-col">
                   <span className="hidden font-display text-label-sm text-on-surface-variant uppercase md:block">
                     Participantes
@@ -105,7 +105,7 @@ export function TeacherLeaderboardPage() {
                 size="md"
                 onClick={goNext}
                 disabled={leaving}
-                className="min-h-14 gap-2 bg-primary px-8 shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container"
+                className="min-h-14 gap-2 px-8"
               >
                 {isLast ? 'Ver resultados finales' : 'Siguiente pregunta'}
                 <Icon
@@ -144,10 +144,10 @@ export function TeacherLeaderboardPage() {
                       strokeDashoffset={
                         RING_CIRCUMFERENCE * (1 - accuracy / 100)
                       }
-                      className="stroke-primary"
+                      className="stroke-ink-primary"
                     />
                   </svg>
-                  <span className="font-display text-label-lg text-primary">
+                  <span className="font-display text-label-lg text-ink-primary">
                     {accuracy}%
                   </span>
                 </div>
@@ -155,7 +155,7 @@ export function TeacherLeaderboardPage() {
                   <span className="hidden font-display text-label-sm text-on-surface-variant uppercase tracking-wider md:block">
                     Resumen de la ronda
                   </span>
-                  <span className="font-display text-title-lg text-on-surface md:text-display-lg md:text-primary">
+                  <span className="font-display text-title-lg text-on-surface md:text-display-lg md:text-ink-primary">
                     {accuracy}%
                     <span className="md:hidden"> precisión media</span>
                   </span>

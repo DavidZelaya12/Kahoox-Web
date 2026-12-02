@@ -28,7 +28,7 @@ export function StudentGameLayout({
 
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip bg-surface">
-      <StudentHeader />
+      <StudentHeader player={player} />
       <StudentGameHeader title={title} player={player} onBack={onBack} />
 
       {decorated ? (

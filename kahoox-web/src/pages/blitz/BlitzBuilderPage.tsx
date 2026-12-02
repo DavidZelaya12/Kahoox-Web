@@ -158,7 +158,7 @@ export function BlitzBuilderPage() {
               <h1 className="font-display text-headline-lg-mobile font-extrabold md:text-display-lg">
                 Modo Blitz
               </h1>
-              <p className="font-body text-body-md text-primary-fixed md:text-body-lg">
+              <p className="font-body text-body-md text-on-primary-muted md:text-body-lg">
                 Crea un cuestionario en segundos y juégalo en vivo sin iniciar
                 sesión. Al terminar no se guarda nada.
               </p>
@@ -228,12 +228,12 @@ export function BlitzBuilderPage() {
                   aria-describedby={issue ? errorId : undefined}
                   className={cn(
                     'flex min-w-0 flex-col gap-4 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-6',
-                    issue && 'ring-2 ring-error',
+                    issue && 'ring-2 ring-ink-error',
                   )}
                 >
                   <legend className="sr-only">Pregunta {index + 1}</legend>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 font-display text-label-md text-primary">
+                    <span className="inline-flex items-center gap-2 font-display text-label-md text-ink-primary">
                       <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary-fixed text-on-primary-fixed tabular-nums">
                         {index + 1}
                       </span>
@@ -274,7 +274,7 @@ export function BlitzBuilderPage() {
                         onClick={() => removeQuestion(question.id)}
                         disabled={draft.questions.length === 1}
                         aria-label={`Eliminar pregunta ${index + 1}`}
-                        className="grid h-11 w-11 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container hover:text-error disabled:pointer-events-none disabled:opacity-40"
+                        className="grid h-11 w-11 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container hover:text-ink-error disabled:pointer-events-none disabled:opacity-40"
                       >
                         <Icon name="delete" className="text-[22px]" />
                       </button>
@@ -321,7 +321,7 @@ export function BlitzBuilderPage() {
                           key={option.id}
                           className={cn(
                             'flex min-h-14 min-w-0 items-center gap-2 rounded-lg bg-surface-container-low p-1.5 pr-2',
-                            option.isCorrect && 'ring-2 ring-primary',
+                            option.isCorrect && 'ring-2 ring-ink-primary',
                           )}
                         >
                           <span
@@ -393,7 +393,7 @@ export function BlitzBuilderPage() {
                     <p
                       id={errorId}
                       role="alert"
-                      className="flex items-center gap-1 font-body text-body-sm text-error"
+                      className="flex items-center gap-1 font-body text-body-sm text-ink-error"
                     >
                       <Icon name="error" filled className="text-[18px]" />
                       {issue}
@@ -424,7 +424,7 @@ export function BlitzBuilderPage() {
               className={cn(
                 'font-body text-body-sm',
                 showErrors && invalidCount
-                  ? 'text-error'
+                  ? 'text-ink-error'
                   : 'text-on-surface-variant',
               )}
             >

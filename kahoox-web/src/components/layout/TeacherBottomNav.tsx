@@ -33,7 +33,7 @@ function BottomNavItem({
       className={cn(
         'flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 rounded-lg px-2 font-display text-label-sm transition-colors',
         isActive
-          ? 'font-bold text-primary'
+          ? 'font-bold text-ink-primary'
           : 'text-on-surface-variant hover:text-on-surface',
       )}
     >
@@ -64,7 +64,7 @@ export function TeacherBottomNav({ active }: TeacherBottomNavProps) {
         <Link
           to="/docente/cuestionarios/nuevo"
           aria-label="Crear cuestionario"
-          className="grid h-12 w-12 place-items-center rounded-full bg-primary text-on-primary shadow-[0_4px_0_0_#1b1b21] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none"
+          className="grid h-12 w-12 place-items-center rounded-full bg-primary text-on-primary shadow-[0_4px_0_0_var(--color-primary-shade)] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none"
         >
           <Icon name="add" className="text-[26px]" />
         </Link>

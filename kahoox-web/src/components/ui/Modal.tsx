@@ -40,7 +40,7 @@ export function Modal({
         if (event.target === event.currentTarget) onClose()
       }}
       className={cn(
-        'm-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-xl bg-surface-container-lowest p-0 text-on-surface shadow-xl backdrop:bg-inverse-surface/60',
+        'm-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-xl bg-surface-container-lowest p-0 text-on-surface shadow-xl backdrop:bg-black/60',
         className,
       )}
     >

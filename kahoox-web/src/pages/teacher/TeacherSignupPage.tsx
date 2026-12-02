@@ -174,14 +174,14 @@ export function TeacherSignupPage() {
             className="pointer-events-none absolute inset-0 hidden overflow-hidden md:block"
           >
             <svg
-              className="absolute -top-12 -left-12 h-72 w-72 text-primary/5"
+              className="absolute -top-12 -left-12 h-72 w-72 text-ink-primary/5"
               viewBox="0 0 200 200"
               fill="currentColor"
             >
               <polygon points="100,15 185,175 15,175" />
             </svg>
             <svg
-              className="absolute top-24 -right-16 h-80 w-80 text-secondary/5"
+              className="absolute top-24 -right-16 h-80 w-80 text-ink-secondary/5"
               viewBox="0 0 200 200"
               fill="currentColor"
             >
@@ -439,7 +439,7 @@ export function TeacherSignupPage() {
                           event.stopPropagation()
                           showLegalNotice('terms')
                         }}
-                        className="font-display text-label-md font-bold text-primary underline underline-offset-2 transition-colors hover:text-primary-container md:no-underline md:hover:underline"
+                        className="font-display text-label-md font-bold text-ink-primary underline underline-offset-2 transition-colors hover:text-ink-primary-hover md:no-underline md:hover:underline"
                       >
                         términos y condiciones
                       </button>{' '}
@@ -451,7 +451,7 @@ export function TeacherSignupPage() {
                           event.stopPropagation()
                           showLegalNotice('privacy')
                         }}
-                        className="font-display text-label-md font-bold text-primary underline underline-offset-2 transition-colors hover:text-primary-container md:no-underline md:hover:underline"
+                        className="font-display text-label-md font-bold text-ink-primary underline underline-offset-2 transition-colors hover:text-ink-primary-hover md:no-underline md:hover:underline"
                       >
                         política de privacidad
                       </button>{' '}
@@ -463,7 +463,7 @@ export function TeacherSignupPage() {
                     type="submit"
                     fullWidth
                     disabled={created}
-                    className="mt-1 h-14 gap-2 bg-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container md:shadow-md md:active:translate-y-0.5 md:active:shadow-sm"
+                    className="mt-1 h-14 gap-2"
                   >
                     <span>
                       {created ? 'Cuenta creada' : 'Crear cuenta'}
@@ -481,7 +481,7 @@ export function TeacherSignupPage() {
                   ¿Ya tienes cuenta?{' '}
                   <Link
                     to="/docente/login"
-                    className="font-display text-label-lg text-primary transition-colors hover:text-primary-container hover:underline"
+                    className="font-display text-label-lg text-ink-primary transition-colors hover:text-ink-primary-hover hover:underline"
                   >
                     Inicia sesión
                   </Link>
@@ -495,7 +495,7 @@ export function TeacherSignupPage() {
               </span>
               <Link
                 to="/docente/login"
-                className="font-display text-label-lg text-primary transition-colors hover:text-primary-container hover:underline"
+                className="font-display text-label-lg text-ink-primary transition-colors hover:text-ink-primary-hover hover:underline"
               >
                 Inicia sesión
               </Link>

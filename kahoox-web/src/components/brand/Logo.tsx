@@ -34,7 +34,7 @@ export function Logo({ size = 'md', className }: LogoProps) {
     <span
       aria-label="kahux"
       className={cn(
-        'inline-flex items-center gap-2 text-primary md:gap-2.5',
+        'inline-flex items-center gap-2 text-ink-primary md:gap-2.5',
         className,
       )}
     >

@@ -205,7 +205,7 @@ export function TeacherLoginPage() {
                       <button
                         type="button"
                         onClick={handleForgotPassword}
-                        className="font-display text-label-sm text-primary transition-colors hover:text-primary-container"
+                        className="font-display text-label-sm text-ink-primary transition-colors hover:text-ink-primary-hover"
                       >
                         ¿Olvidaste tu contraseña?
                       </button>
@@ -251,7 +251,7 @@ export function TeacherLoginPage() {
                   <Button
                     type="submit"
                     fullWidth
-                    className="mt-1 h-14 gap-2 bg-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container md:shadow-md md:active:translate-y-0.5 md:active:shadow-sm"
+                    className="mt-1 h-14 gap-2"
                   >
                     <span>Iniciar sesión</span>
                     <Icon name="arrow_forward" className="text-[20px]" />
@@ -264,7 +264,7 @@ export function TeacherLoginPage() {
                   </span>
                   <Link
                     to="/docente/registro"
-                    className="font-display text-label-md text-primary underline-offset-4 transition-colors hover:text-primary-container hover:underline"
+                    className="font-display text-label-md text-ink-primary underline-offset-4 transition-colors hover:text-ink-primary-hover hover:underline"
                   >
                     Crear cuenta
                   </Link>

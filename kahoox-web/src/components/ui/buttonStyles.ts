@@ -16,11 +16,11 @@ const baseStyles =
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary-container text-on-primary shadow-[0_4px_0_0_var(--color-primary)] hover:bg-primary active:translate-y-1 active:shadow-none',
+    'bg-primary text-on-primary shadow-[0_4px_0_0_var(--color-primary-shade)] hover:bg-primary-container active:translate-y-1 active:shadow-none',
   blue: 'bg-secondary text-on-secondary shadow-[0_4px_0_0_var(--color-on-secondary-fixed-variant)] hover:bg-on-secondary-fixed-variant active:translate-y-1 active:shadow-none',
   neutral:
     'bg-surface-container text-on-surface shadow-[0_3px_0_0_var(--color-outline-variant)] hover:bg-surface-container-high active:translate-y-0.5 active:shadow-none',
-  ghost: 'bg-transparent text-primary hover:bg-primary-fixed',
+  ghost: 'bg-transparent text-ink-primary hover:bg-primary-fixed',
   danger:
     'bg-error-container text-on-error-container shadow-[0_3px_0_0_var(--color-error)] hover:brightness-95 active:translate-y-0.5 active:shadow-none',
 }

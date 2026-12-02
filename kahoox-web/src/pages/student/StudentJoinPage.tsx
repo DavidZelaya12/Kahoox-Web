@@ -9,6 +9,8 @@ import { StudentFooter } from '../../components/layout/StudentFooter'
 import { StudentHeader } from '../../components/layout/StudentHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
+import { ThemeToggle } from '../../components/ui/ThemeToggle'
+import { Logo } from '../../components/brand/Logo'
 import { isJoinableRoom } from '../../data/liveRoom'
 import { mockRoom } from '../../data/mockData'
 
@@ -85,16 +87,11 @@ export function StudentJoinPage() {
             <div className="absolute right-12 bottom-8 h-72 w-72 rounded-full bg-secondary-fixed/50 blur-3xl" />
           </div>
 
+          <ThemeToggle className="absolute top-2 right-2 z-20 md:hidden" />
+
           <div className="relative z-10 flex w-full max-w-md flex-col items-center gap-6 md:max-w-xl md:gap-8">
             <div className="flex flex-col items-center gap-3 md:hidden">
-              <div className="flex items-center gap-2">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-on-primary shadow-md">
-                  <Icon name="bolt" filled className="text-[24px]" />
-                </span>
-                <span className="font-display text-[26px] font-extrabold tracking-[-0.03em] text-on-surface">
-                  kahux
-                </span>
-              </div>
+              <Logo size="sm" />
 
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-fixed px-4 py-1 font-display text-label-sm font-bold tracking-wider text-on-primary-fixed uppercase">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
@@ -159,7 +156,7 @@ export function StudentJoinPage() {
                   <p
                     id="code-feedback"
                     role={error ? 'alert' : undefined}
-                    className="min-h-5 text-center font-body text-body-sm text-error"
+                    className="min-h-5 text-center font-body text-body-sm text-ink-error"
                   >
                     {error}
                   </p>
@@ -169,7 +166,7 @@ export function StudentJoinPage() {
                   type="submit"
                   fullWidth
                   disabled={connecting}
-                  className="h-14 gap-2 rounded-xl bg-primary shadow-md hover:bg-primary-container active:translate-y-0.5 active:shadow-sm disabled:opacity-100"
+                  className="h-14 gap-2 rounded-xl disabled:opacity-100"
                 >
                   <span>{connecting ? 'Entrando…' : 'Unirse'}</span>
                   <Icon
@@ -188,9 +185,9 @@ export function StudentJoinPage() {
               <div className="flex min-w-0 items-center gap-2">
                 <Icon
                   name="help"
-                  className="text-primary md:hidden"
+                  className="text-ink-primary md:hidden"
                 />
-                <span className="truncate font-body text-body-sm text-on-surface-variant">
+                <span className="font-body text-body-sm text-on-surface-variant">
                   ¿No ves el código? Pídelo a tu{' '}
                   <span className="md:hidden">profe</span>
                   <span className="hidden md:inline">docente</span>
@@ -208,7 +205,7 @@ export function StudentJoinPage() {
                 type="button"
                 disabled={connecting}
                 onClick={fillDemoCode}
-                className="shrink-0 rounded-lg bg-secondary-fixed px-2 py-1 font-display text-label-sm font-bold text-on-secondary-fixed transition-transform active:translate-y-0.5 disabled:opacity-60 md:bg-transparent md:px-0 md:py-0 md:text-label-md md:text-primary md:hover:underline"
+                className="shrink-0 rounded-lg bg-secondary-fixed px-2 py-1 font-display text-label-sm font-bold text-on-secondary-fixed transition-transform active:translate-y-0.5 disabled:opacity-60 md:bg-transparent md:px-0 md:py-0 md:text-label-md md:text-ink-primary md:hover:underline"
               >
                 Probar {formatRoomCode(mockRoom.pin)}
               </button>

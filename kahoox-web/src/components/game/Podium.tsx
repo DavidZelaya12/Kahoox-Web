@@ -3,6 +3,7 @@ import { correctAnswers } from '../../data/liveStats'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
 import { PlayerAvatar } from './PlayerAvatar'
+import { formatNumber } from '../../lib/format'
 
 type PodiumProps = {
   players: Player[]
@@ -65,7 +66,7 @@ export function Podium({ players, questionCount, highlightId }: PodiumProps) {
                 player.rank === 1
                   ? 'h-14 w-14 text-title-lg md:h-16 md:w-16'
                   : 'h-11 w-11 md:h-12 md:w-12',
-                isYou && 'ring-3 ring-primary ring-offset-2',
+                isYou && 'ring-3 ring-ink-primary ring-offset-2',
               )}
             />
             <span className="w-full truncate font-display text-label-lg text-on-surface md:text-title-lg">
@@ -74,10 +75,10 @@ export function Podium({ players, questionCount, highlightId }: PodiumProps) {
             <span
               className={cn(
                 'font-display text-label-md tabular-nums',
-                player.rank === 1 ? 'text-primary' : 'text-on-surface-variant',
+                player.rank === 1 ? 'text-ink-primary' : 'text-on-surface-variant',
               )}
             >
-              {player.score.toLocaleString('es')} pts
+              {formatNumber(player.score)} pts
             </span>
             <div
               className={cn(

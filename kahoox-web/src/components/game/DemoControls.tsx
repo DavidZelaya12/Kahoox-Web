@@ -19,7 +19,7 @@ export function DemoControls({
       className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-outline-variant px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <p className="flex items-start gap-2 font-body text-body-sm text-on-surface-variant">
-        <Icon name="science" className="mt-0.5 text-[18px] text-primary" />
+        <Icon name="science" className="mt-0.5 text-[18px] text-ink-primary" />
         <span>
           <strong className="font-display text-label-md text-on-surface">
             Modo demo.
@@ -30,7 +30,7 @@ export function DemoControls({
       <button
         type="button"
         onClick={onAction}
-        className="min-h-10 shrink-0 rounded-lg bg-surface-container px-4 font-display text-label-md text-primary transition-colors hover:bg-surface-container-high"
+        className="min-h-10 shrink-0 rounded-lg bg-surface-container px-4 font-display text-label-md text-ink-primary transition-colors hover:bg-surface-container-high"
       >
         {actionLabel}
       </button>

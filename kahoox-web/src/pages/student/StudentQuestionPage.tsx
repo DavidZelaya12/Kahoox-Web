@@ -14,6 +14,7 @@ import {
 } from '../../data/liveRoom'
 import { getFilledOptions } from '../../data/quizStore'
 import { cn } from '../../lib/cn'
+import { formatNumber } from '../../lib/format'
 
 const SUBMIT_DELAY_MS = 600
 const TIMEOUT_DELAY_MS = 1500
@@ -133,8 +134,8 @@ export function StudentQuestionPage() {
               className={cn(
                 'inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-headline-sm tabular-nums transition-colors md:order-last md:bg-transparent md:px-0',
                 isWarning
-                  ? 'bg-error text-on-error md:text-error'
-                  : 'bg-primary-container text-on-primary md:text-primary',
+                  ? 'bg-error text-on-error md:text-ink-error'
+                  : 'bg-primary-container text-on-primary md:text-ink-primary',
               )}
             >
               <Icon name="timer" className="text-[24px]" />
@@ -162,7 +163,7 @@ export function StudentQuestionPage() {
           />
           <div className="relative flex items-center justify-between gap-3">
             <span className="rounded-lg bg-secondary-fixed px-3 py-1.5 font-display text-label-md text-on-secondary-fixed">
-              {room.quiz.subject} • {question.points.toLocaleString('es')} pts
+              {room.quiz.subject} • {formatNumber(question.points)} pts
             </span>
             <span className="font-display text-label-md text-on-surface-variant md:text-label-sm md:uppercase md:tracking-widest">
               <span className="md:hidden">Elige una opción</span>
@@ -224,7 +225,7 @@ export function StudentQuestionPage() {
                     'hover:brightness-105 active:translate-y-1 active:shadow-none',
                   locked && !isSelected && 'opacity-40',
                   isSelected &&
-                    'ring-4 ring-primary ring-offset-2 ring-offset-surface',
+                    'ring-4 ring-ink-primary ring-offset-2 ring-offset-surface',
                   'disabled:cursor-default',
                 )}
               >

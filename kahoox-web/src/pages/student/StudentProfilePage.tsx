@@ -12,6 +12,7 @@ import {
 } from '../../data/mockData'
 import type { Player } from '../../data/types'
 import { cn } from '../../lib/cn'
+import { ThemeToggle } from '../../components/ui/ThemeToggle'
 
 type AvatarColor = {
   id: string
@@ -184,14 +185,17 @@ export function StudentProfilePage() {
                   <Icon
                     name="tag"
                     filled
-                    className="text-[16px] text-primary-container"
+                    className="text-[16px] text-ink-primary"
                   />
                   Sala {displayPin}
                 </span>
 
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-high px-3 py-1 font-display text-label-sm font-bold text-on-surface-variant md:hidden">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
-                  En vivo
+                <span className="flex items-center gap-1 md:hidden">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-high px-3 py-1 font-display text-label-sm font-bold text-on-surface-variant">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
+                    En vivo
+                  </span>
+                  <ThemeToggle />
                 </span>
               </div>
 
@@ -222,7 +226,7 @@ export function StudentProfilePage() {
 
                 <div
                   aria-hidden="true"
-                  className="absolute -right-1 -bottom-1 grid h-8 w-8 place-items-center rounded-full bg-surface-container-lowest text-primary-container shadow-md"
+                  className="absolute -right-1 -bottom-1 grid h-8 w-8 place-items-center rounded-full bg-surface-container-lowest text-ink-primary shadow-md"
                 >
                   <Icon name="palette" filled className="text-[18px]" />
                 </div>
@@ -252,7 +256,11 @@ export function StudentProfilePage() {
                           backgroundColor: color.value,
                           color: color.text,
                         }}
-                        className="mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full shadow-md transition-transform duration-150 hover:scale-105 active:scale-95 md:h-11 md:w-11"
+                        className={cn(
+                          'mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full shadow-md ring-1 ring-black/10 ring-inset transition-transform duration-150 hover:scale-105 active:scale-95 md:h-11 md:w-11 dark:ring-white/25',
+                          isSelected &&
+                            'ring-offset-2 ring-offset-surface-container-lowest outline-3 outline-offset-2 outline-ink-primary',
+                        )}
                       >
                         {isSelected ? (
                           <Icon name="check" className="text-[20px]" />
@@ -291,7 +299,7 @@ export function StudentProfilePage() {
                     }}
                     className={cn(
                       'h-14 w-full rounded-lg bg-surface-container-low px-4 pr-12 font-display text-title-lg font-bold text-on-surface transition-colors placeholder:font-body placeholder:font-semibold placeholder:text-outline focus:bg-surface-container focus:outline-none',
-                      error && 'ring-2 ring-error/40',
+                      error && 'ring-2 ring-ink-error/40',
                     )}
                   />
 

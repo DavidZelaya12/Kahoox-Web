@@ -1,6 +1,7 @@
 import type { JoinedPlayer } from '../../data/liveRoom'
 import { PlayerAvatar } from '../game/PlayerAvatar'
 import { Icon } from '../ui/Icon'
+import { ThemeToggle } from '../ui/ThemeToggle'
 
 type StudentGameHeaderProps = {
   title: string
@@ -28,12 +29,13 @@ export function StudentGameHeader({
         ) : (
           <span className="w-2" />
         )}
-        <span className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-primary">
+        <span className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-ink-primary">
           kahux
         </span>
         <span className="min-w-0 flex-1 truncate font-display text-title-lg text-on-surface">
           {title}
         </span>
+        <ThemeToggle />
         <PlayerAvatar
           initials={player.initials}
           color={player.avatarColor}

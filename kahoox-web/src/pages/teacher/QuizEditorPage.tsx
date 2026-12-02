@@ -139,7 +139,7 @@ function QuestionRow({
             <span className="hidden items-center gap-1 font-body text-body-sm text-on-surface-variant lg:flex">
               {question.timeLimitSeconds} s
               {issue ? (
-                <span className="inline-flex items-center gap-0.5 text-error">
+                <span className="inline-flex items-center gap-0.5 text-ink-error">
                   · <Icon name="error" className="text-[14px]" /> {issue}
                 </span>
               ) : null}
@@ -159,7 +159,7 @@ function QuestionRow({
           type="button"
           onClick={onDelete}
           aria-label={`Eliminar pregunta ${number}`}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-container text-error transition-colors hover:bg-error-container lg:h-9 lg:w-9 lg:bg-transparent lg:text-on-surface-variant lg:hover:text-error"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-container text-ink-error transition-colors hover:bg-error-container lg:h-9 lg:w-9 lg:bg-transparent lg:text-on-surface-variant lg:hover:text-ink-error"
         >
           <Icon name="delete" className="text-[20px]" />
         </button>
@@ -214,7 +214,7 @@ function QuestionRow({
             ))}
           </div>
           {issue ? (
-            <p className="flex items-center gap-1 font-display text-label-sm text-error">
+            <p className="flex items-center gap-1 font-display text-label-sm text-ink-error">
               <Icon name="error" className="text-[16px]" />
               {issue}
             </p>
@@ -295,10 +295,10 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
   if (!quiz) {
     return (
       <div className="flex min-h-svh flex-col bg-surface">
-        <TeacherHeader />
+        <TeacherHeader active="cuestionarios" />
         <main className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0">
           <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
-            <Icon name="search_off" className="text-[40px] text-primary" />
+            <Icon name="search_off" className="text-[40px] text-ink-primary" />
             <h1 className="font-display text-headline-sm text-on-surface">
               No encontramos este cuestionario
             </h1>
@@ -402,7 +402,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
 
   const validation = isPublished
     ? {
-        tone: 'bg-[#e4f5df] text-answer-green-shade',
+        tone: 'bg-success-container text-on-success-container',
         icon: 'check_circle',
         title: 'Publicado',
         hint: `${count} preguntas · listo para jugar`,
@@ -426,13 +426,13 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <TeacherHeader />
+      <TeacherHeader active="cuestionarios" />
 
       <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:gap-6 md:px-6 md:py-8 lg:px-8">
           <Link
             to="/docente"
-            className="inline-flex w-fit items-center gap-1 rounded-lg py-1 font-display text-label-md text-on-surface-variant transition-colors hover:text-primary"
+            className="inline-flex w-fit items-center gap-1 rounded-lg py-1 font-display text-label-md text-on-surface-variant transition-colors hover:text-ink-primary"
           >
             <Icon name="arrow_back" className="text-[18px]" />
             Mis cuestionarios
@@ -441,7 +441,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
           <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-3">
-                <h1 className="font-display text-label-sm text-primary uppercase tracking-wider md:text-on-surface-variant">
+                <h1 className="font-display text-label-sm text-ink-primary uppercase tracking-wider md:text-on-surface-variant">
                   Editor de cuestionario
                 </h1>
                 <Badge variant={isPublished ? 'green' : 'amber'}>
@@ -521,7 +521,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
                 className={cn(
                   'inline-flex min-h-14 items-center justify-center gap-2 rounded-xl px-6 font-display text-label-lg transition-all',
                   canPublish
-                    ? 'bg-primary text-on-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container active:translate-y-1 active:shadow-none'
+                    ? 'bg-primary text-on-primary shadow-[0_4px_0_0_var(--color-primary-shade)] hover:bg-primary-container active:translate-y-1 active:shadow-none'
                     : 'cursor-not-allowed bg-surface-container-highest text-on-surface-variant opacity-70',
                 )}
               >
@@ -546,7 +546,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
 
           <Link
             to={`/docente/cuestionarios/${current.id}/preguntas/nueva`}
-            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary font-display text-label-lg text-on-primary shadow-[0_4px_0_0_#1b1b21] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none lg:hidden"
+            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary font-display text-label-lg text-on-primary shadow-[0_4px_0_0_var(--color-primary-shade)] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none lg:hidden"
           >
             <Icon name="add_circle" className="text-[22px]" />
             Añadir pregunta
@@ -611,7 +611,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
                 </ol>
               ) : (
                 <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-lowest px-6 py-8 text-center lg:bg-surface-container">
-                  <Icon name="quiz" className="text-[36px] text-primary" />
+                  <Icon name="quiz" className="text-[36px] text-ink-primary" />
                   <p className="font-display text-title-lg text-on-surface">
                     Aún no hay preguntas
                   </p>
@@ -693,7 +693,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
                   </div>
 
                   {getQuestionIssue(selected) ? (
-                    <p className="flex items-center gap-2 font-display text-label-md text-error">
+                    <p className="flex items-center gap-2 font-display text-label-md text-ink-error">
                       <Icon name="error" className="text-[18px]" />
                       {getQuestionIssue(selected)}
                     </p>
@@ -701,7 +701,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
                 </>
               ) : (
                 <div className="flex min-h-80 flex-col items-center justify-center gap-2 text-center">
-                  <Icon name="preview" className="text-[40px] text-primary" />
+                  <Icon name="preview" className="text-[40px] text-ink-primary" />
                   <p className="font-display text-title-lg text-on-surface">
                     Selecciona una pregunta
                   </p>
@@ -732,7 +732,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
       />
 
       <TeacherFooter />
-      <TeacherBottomNav />
+      <TeacherBottomNav active="cuestionarios" />
     </div>
   )
 }

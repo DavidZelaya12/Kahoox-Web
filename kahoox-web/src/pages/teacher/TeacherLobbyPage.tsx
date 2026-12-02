@@ -81,7 +81,7 @@ export function TeacherLobbyPage() {
           className={`flex flex-1 items-center justify-center px-4 pt-16 ${mainPadding}`}
         >
           <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
-            <Icon name="door_front" className="text-[40px] text-primary" />
+            <Icon name="door_front" className="text-[40px] text-ink-primary" />
             <h1 className="font-display text-headline-sm text-on-surface">
               {room.phase === 'closed'
                 ? 'Esta sala está cerrada'
@@ -131,7 +131,7 @@ export function TeacherLobbyPage() {
               <h1 className="font-display text-headline-lg-mobile text-on-primary md:text-display-lg">
                 {room.quiz.title || 'Cuestionario sin título'}
               </h1>
-              <p className="hidden font-body text-body-lg text-primary-fixed md:block">
+              <p className="hidden font-body text-body-lg text-on-primary-muted md:block">
                 Pide a tus estudiantes que entren en{' '}
                 <Link
                   to="/estudiante/unirse"
@@ -146,12 +146,12 @@ export function TeacherLobbyPage() {
 
             <div className="relative flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary-container/70 p-5 md:bg-surface-container-lowest md:p-8 lg:min-w-[26rem]">
               <div className="flex flex-col gap-1">
-                <span className="font-display text-label-sm text-primary-fixed uppercase tracking-wider md:text-on-surface-variant">
+                <span className="font-display text-label-sm text-on-primary-muted uppercase tracking-wider md:text-on-surface-variant">
                   Código de sala
                 </span>
                 <span
                   aria-label={`Código ${pin.split('').join(' ')}`}
-                  className="font-display text-[2.25rem] leading-none min-[360px]:text-[2.5rem] font-extrabold tracking-tight whitespace-nowrap text-on-primary tabular-nums md:text-[4rem] md:text-primary"
+                  className="font-display text-[2.25rem] leading-none min-[360px]:text-[2.5rem] font-extrabold tracking-tight whitespace-nowrap text-on-primary tabular-nums md:text-[4rem] md:text-ink-primary"
                 >
                   {formatPin(pin)}
                 </span>
@@ -198,7 +198,7 @@ export function TeacherLobbyPage() {
               <Button
                 size="md"
                 onClick={startGame}
-                className="order-first min-h-14 gap-2 bg-primary px-3 whitespace-nowrap shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container md:order-none md:px-8"
+                className="order-first min-h-14 gap-2 px-3 whitespace-nowrap md:order-none md:px-8"
               >
                 <Icon name="play_arrow" filled className="text-[22px]" />
                 Iniciar juego

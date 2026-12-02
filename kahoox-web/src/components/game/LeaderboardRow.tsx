@@ -1,6 +1,7 @@
 import type { Player } from '../../data/types'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
+import { formatNumber } from '../../lib/format'
 
 type LeaderboardRowProps = {
   player: Player
@@ -61,7 +62,7 @@ export function LeaderboardRow({
           : player.rank <= 3
             ? 'bg-surface-container-lowest text-on-surface'
             : 'bg-surface-container-lowest text-on-surface md:bg-surface-container-low md:shadow-none',
-        isYou && 'ring-2 ring-primary ring-offset-2 ring-offset-surface',
+        isYou && 'ring-2 ring-ink-primary ring-offset-2 ring-offset-surface',
       )}
     >
       <span
@@ -129,10 +130,10 @@ export function LeaderboardRow({
           className={cn(
             'font-display font-extrabold tabular-nums',
             compact ? 'text-title-lg' : 'text-headline-sm md:text-headline-lg',
-            !isLeader && 'text-primary md:text-on-surface',
+            !isLeader && 'text-ink-primary md:text-on-surface',
           )}
         >
-          {player.score.toLocaleString('es')}
+          {formatNumber(player.score)}
         </span>
         <span className="font-display text-label-md opacity-80">pts</span>
       </span>

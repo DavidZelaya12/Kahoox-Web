@@ -80,7 +80,7 @@ export function QuizCard({
             {isDraft ? (
               <p
                 id={draftNoteId}
-                className="mt-2 flex items-start gap-1 font-display text-label-sm text-on-tertiary-fixed-variant"
+                className="mt-2 flex items-start gap-1 font-display text-label-sm text-ink-tertiary"
               >
                 <Icon name="info" className="text-[16px]" />
                 Publícalo para poder iniciar una sala.
@@ -112,7 +112,7 @@ export function QuizCard({
             aria-busy={isLaunching}
             aria-label={`Iniciar sala con ${quiz.title}`}
             aria-describedby={isDraft ? draftNoteId : undefined}
-            className="flex h-12 flex-[1.4] items-center justify-center gap-1 rounded-lg bg-primary font-display text-label-lg text-on-primary shadow-[0_4px_0_0_#1b1b21] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 md:h-10 md:flex-none md:px-4 md:text-label-md md:shadow-sm md:active:translate-y-0.5"
+            className="flex h-12 flex-[1.4] items-center justify-center gap-1 rounded-lg bg-primary font-display text-label-lg text-on-primary shadow-[0_4px_0_0_var(--color-primary-shade)] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 md:h-10 md:flex-none md:px-4 md:text-label-md md:shadow-sm md:active:translate-y-0.5"
           >
             <Icon
               name={isLaunching ? 'progress_activity' : 'play_arrow'}

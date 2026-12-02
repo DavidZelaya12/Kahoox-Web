@@ -10,7 +10,7 @@ type ToastProps = {
 export function Toast({
   message,
   icon = 'check_circle',
-  iconClassName = 'text-tertiary-fixed-dim',
+  iconClassName = 'text-tertiary-fixed-dim dark:text-on-tertiary-fixed-variant',
 }: ToastProps) {
   return (
     <div

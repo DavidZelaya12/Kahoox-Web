@@ -86,7 +86,7 @@ export function StudentWaitingPage() {
           {playerCount} jugadores en la sala
         </span>
 
-        <section className="relative flex flex-col items-center gap-5 overflow-hidden rounded-xl bg-surface-container-lowest px-6 py-10 text-center shadow-lg md:border-t-8 md:border-primary md:px-12 md:py-14">
+        <section className="relative flex flex-col items-center gap-5 overflow-hidden rounded-xl bg-surface-container-lowest px-6 py-10 text-center shadow-lg md:border-t-8 md:border-ink-primary md:px-12 md:py-14">
           <span
             aria-live="polite"
             className="hidden items-center gap-2 rounded-full bg-secondary-fixed px-4 py-1.5 font-display text-label-md text-on-secondary-fixed md:inline-flex"
@@ -103,7 +103,7 @@ export function StudentWaitingPage() {
           </span>
 
           <span className="grid h-24 w-24 place-items-center rounded-full bg-primary/15 motion-safe:animate-pulse md:h-28 md:w-28 md:bg-primary-fixed md:shadow-md">
-            <span className="grid h-20 w-20 place-items-center rounded-full bg-primary text-on-primary md:bg-transparent md:text-primary">
+            <span className="grid h-20 w-20 place-items-center rounded-full bg-primary text-on-primary md:bg-transparent md:text-ink-primary">
               <Icon
                 name="hourglass_top"
                 filled
@@ -131,7 +131,7 @@ export function StudentWaitingPage() {
             <Icon
               name={online ? 'wifi' : 'wifi_off'}
               className={
-                online ? 'text-[18px] text-secondary' : 'text-[18px] text-error'
+                online ? 'text-[18px] text-ink-secondary' : 'text-[18px] text-ink-error'
               }
             />
             {online ? 'Conectado a la sala ' : 'Sin conexión · sala '}
@@ -148,7 +148,7 @@ export function StudentWaitingPage() {
             />
           </span>
           <div className="flex flex-col gap-0.5">
-            <span className="font-display text-label-lg text-on-surface md:text-label-sm md:text-on-tertiary-fixed-variant md:uppercase">
+            <span className="font-display text-label-lg text-on-surface md:text-label-sm md:text-ink-tertiary md:uppercase">
               <span className="md:hidden">Consejo rápido</span>
               <span className="hidden md:inline">Tip de juego</span>
             </span>

@@ -57,7 +57,7 @@ export function StudentSubmittedPage() {
             className="pointer-events-none absolute -top-20 -right-20 hidden h-64 w-64 rounded-full bg-surface-container-low md:block"
           />
           <span className="relative grid h-24 w-24 place-items-center rounded-full bg-primary-fixed md:h-28 md:w-28 md:bg-primary/20">
-            <span className="grid h-20 w-20 place-items-center rounded-full text-primary md:h-24 md:w-24 md:bg-primary md:text-on-primary md:shadow-lg">
+            <span className="grid h-20 w-20 place-items-center rounded-full text-ink-primary md:h-24 md:w-24 md:bg-primary md:text-on-primary md:shadow-lg">
               <Icon name="check_circle" className="text-[56px] md:hidden" />
               <Icon
                 name="check"
@@ -80,14 +80,14 @@ export function StudentSubmittedPage() {
               <span className="inline-flex items-center gap-2 font-display text-label-lg text-on-surface-variant">
                 <Icon
                   name="timer"
-                  className="text-[24px] text-primary md:text-on-surface-variant"
+                  className="text-[24px] text-ink-primary md:text-on-surface-variant"
                 />
                 Tiempo restante
               </span>
               <span
                 role="timer"
                 aria-label={`${secondsLeft} segundos restantes`}
-                className="rounded-full bg-primary px-5 py-1.5 font-display text-headline-sm text-on-primary tabular-nums md:bg-transparent md:p-0 md:text-headline-lg md:text-primary"
+                className="rounded-full bg-primary px-5 py-1.5 font-display text-headline-sm text-on-primary tabular-nums md:bg-transparent md:p-0 md:text-headline-lg md:text-ink-primary"
               >
                 {secondsLeft} s
               </span>
@@ -104,7 +104,7 @@ export function StudentSubmittedPage() {
           </div>
 
           <p className="relative hidden items-center gap-2 font-body text-body-md text-on-surface-variant md:flex">
-            <Icon name="verified_user" className="text-[20px] text-primary" />
+            <Icon name="verified_user" className="text-[20px] text-ink-primary" />
             Tu respuesta está segura. Los resultados aparecerán pronto.
           </p>
         </section>

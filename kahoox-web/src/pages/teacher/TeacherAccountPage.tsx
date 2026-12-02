@@ -362,7 +362,7 @@ export function TeacherAccountPage() {
                   >
                     <Icon name="badge" filled className="text-[20px]" />
                   </span>
-                  <span className="hidden font-display text-label-sm text-primary uppercase md:block">
+                  <span className="hidden font-display text-label-sm text-ink-primary uppercase md:block">
                     01 / Perfil
                   </span>
                   <div className="min-w-0">
@@ -433,7 +433,7 @@ export function TeacherAccountPage() {
                   >
                     <Icon name="lock" filled className="text-[20px]" />
                   </span>
-                  <span className="hidden font-display text-label-sm text-primary uppercase md:block">
+                  <span className="hidden font-display text-label-sm text-ink-primary uppercase md:block">
                     02 / Seguridad
                   </span>
                   <div className="min-w-0">
@@ -560,7 +560,7 @@ export function TeacherAccountPage() {
                     type="submit"
                     disabled={saving}
                     aria-busy={saving}
-                    className="w-full gap-2 bg-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container md:w-auto md:px-8 md:shadow-md md:active:translate-y-0.5 md:active:shadow-sm"
+                    className="w-full gap-2 md:w-auto md:px-8"
                   >
                     <Icon
                       name={saving ? 'progress_activity' : 'save'}

@@ -25,21 +25,20 @@ import {
   STREAK_BONUS,
 } from '../../data/studentResults'
 import { cn } from '../../lib/cn'
+import { formatNumber } from '../../lib/format'
 
 const heroStyles = {
   correct: {
-    container: 'bg-answer-green text-white md:bg-primary-container',
+    container: 'bg-success text-on-success',
     icon: 'check_circle',
-    iconBox:
-      'bg-white text-answer-green md:bg-tertiary-fixed md:text-on-tertiary-fixed',
+    iconBox: 'bg-tertiary-fixed text-on-tertiary-fixed',
     title: '¡Correcto!',
     subtitle: 'Respuesta rápida y precisa',
   },
   incorrect: {
-    container: 'bg-answer-red text-white md:bg-error',
+    container: 'bg-error text-on-error',
     icon: 'cancel',
-    iconBox:
-      'bg-white text-answer-red md:bg-error-container md:text-on-error-container',
+    iconBox: 'bg-error-container text-on-error-container',
     title: 'Incorrecto',
     subtitle: 'La próxima será. ¡Sigue intentándolo!',
   },
@@ -198,11 +197,11 @@ export function StudentResultPage() {
                     Puntos obtenidos
                   </span>
                   <span className="font-display text-display-lg-mobile font-extrabold tabular-nums md:text-display-lg md:text-tertiary-fixed">
-                    +{result.points.toLocaleString('es')}
+                    +{formatNumber(result.points)}
                     <span className="text-headline-sm"> pts</span>
                   </span>
                 </div>
-                <div className="flex items-center justify-center gap-2 rounded-full bg-tertiary-fixed px-4 py-3 text-on-tertiary-fixed sm:self-center md:flex-col md:items-start md:rounded-xl md:bg-surface-container-lowest md:p-7 md:text-primary">
+                <div className="flex items-center justify-center gap-2 rounded-full bg-tertiary-fixed px-4 py-3 text-on-tertiary-fixed sm:self-center md:flex-col md:items-start md:rounded-xl md:bg-surface-container-lowest md:p-7 md:text-ink-primary">
                   <span className="hidden font-display text-label-md text-on-surface-variant uppercase md:block">
                     Tu posición
                   </span>
@@ -220,7 +219,7 @@ export function StudentResultPage() {
                 <span className="inline-flex items-center gap-2 font-display text-label-sm text-on-surface-variant uppercase">
                   <Icon
                     name="local_fire_department"
-                    className="text-[20px] text-primary"
+                    className="text-[20px] text-ink-primary"
                   />
                   Racha actual
                 </span>
@@ -235,7 +234,7 @@ export function StudentResultPage() {
               </section>
               <section className="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-7">
                 <span className="inline-flex items-center gap-2 font-display text-label-sm text-on-surface-variant uppercase">
-                  <Icon name="bolt" className="text-[20px] text-secondary" />
+                  <Icon name="bolt" className="text-[20px] text-ink-secondary" />
                   Tu tiempo
                 </span>
                 <span className="font-display text-headline-sm text-on-surface tabular-nums md:text-headline-md">
@@ -258,7 +257,7 @@ export function StudentResultPage() {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1">
-                <span className="hidden font-display text-label-sm text-primary uppercase md:block">
+                <span className="hidden font-display text-label-sm text-ink-primary uppercase md:block">
                   Clasificación general
                 </span>
                 <h2
@@ -309,12 +308,12 @@ export function StudentResultPage() {
                       <span className="hidden font-body text-body-sm opacity-80 md:block">
                         Racha de {isYou ? streak : item.streak}
                         {isYou && gap > 0
-                          ? ` · ¡A ${gap.toLocaleString('es')} pts del 1.º!`
+                          ? ` · ¡A ${formatNumber(gap)} pts del 1.º!`
                           : ''}
                       </span>
                     </span>
                     <span className="font-display text-label-lg tabular-nums md:text-headline-sm">
-                      {item.score.toLocaleString('es')}
+                      {formatNumber(item.score)}
                       <span className="text-label-md"> pts</span>
                     </span>
                   </li>
@@ -325,7 +324,7 @@ export function StudentResultPage() {
             <div className="flex items-center gap-3 rounded-xl bg-surface-container-lowest p-3 md:bg-secondary-fixed md:px-6 md:py-5">
               <Icon
                 name="progress_activity"
-                className="text-[22px] text-primary motion-safe:animate-spin md:text-on-secondary-fixed"
+                className="text-[22px] text-ink-primary motion-safe:animate-spin md:text-on-secondary-fixed"
               />
               <span className="min-w-0 flex-1 font-display text-label-md text-on-surface md:text-title-lg md:text-on-secondary-fixed">
                 Esperando a la siguiente pregunta…
@@ -334,7 +333,7 @@ export function StudentResultPage() {
                 <button
                   type="button"
                   onClick={() => setBurst((value) => value + 1)}
-                  className="shrink-0 rounded-lg bg-surface-container px-4 py-2 font-display text-label-md text-primary transition-colors hover:bg-surface-container-high md:bg-surface-container-lowest"
+                  className="shrink-0 rounded-lg bg-surface-container px-4 py-2 font-display text-label-md text-ink-primary transition-colors hover:bg-surface-container-high md:bg-surface-container-lowest"
                 >
                   ¡Celebrar!
                 </button>

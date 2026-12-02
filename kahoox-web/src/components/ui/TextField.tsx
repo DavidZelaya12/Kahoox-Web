@@ -42,7 +42,7 @@ export function TextField({
       <div
         className={cn(
           'flex h-12 items-center gap-2.5 rounded-lg bg-surface-container-low px-4 transition-colors focus-within:bg-surface-container-high md:bg-surface-container',
-          error && 'ring-2 ring-error',
+          error && 'ring-2 ring-ink-error',
           containerClassName,
         )}
       >
@@ -70,7 +70,7 @@ export function TextField({
       {error ? (
         <p
           id={errorId}
-          className="flex items-start gap-1 font-body text-body-sm text-error"
+          className="flex items-start gap-1 font-body text-body-sm text-ink-error"
         >
           <Icon name="error" className="mt-0.5 text-[16px]" />
           {error}

@@ -21,6 +21,7 @@ import { getAnswerStats } from '../../data/liveStats'
 import { getFilledOptions } from '../../data/quizStore'
 import { cn } from '../../lib/cn'
 import { useHostMode } from '../../lib/hostMode'
+import { formatNumber } from '../../lib/format'
 
 type PendingAction = 'close' | 'finish' | null
 
@@ -114,7 +115,7 @@ export function TeacherLivePage() {
                 aria-live="polite"
                 className="flex items-center gap-1.5 font-display text-title-lg text-on-surface md:hidden"
               >
-                <Icon name="group" className="text-[22px] text-primary" />
+                <Icon name="group" className="text-[22px] text-ink-primary" />
                 {stats.answered} / {stats.total} respuestas
               </p>
             </div>
@@ -149,7 +150,7 @@ export function TeacherLivePage() {
                 aria-live="polite"
                 className="flex items-center gap-2 font-display text-headline-sm text-on-surface"
               >
-                <Icon name="group" className="text-[24px] text-primary" />
+                <Icon name="group" className="text-[24px] text-ink-primary" />
                 {stats.answered} / {stats.total} respuestas
               </p>
               <div
@@ -168,7 +169,7 @@ export function TeacherLivePage() {
             </div>
           </section>
 
-          <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-6 shadow-[0_4px_0_0_#1b1b21] md:items-center md:p-10 md:text-center md:shadow-sm">
+          <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-6 shadow-[0_4px_0_0_var(--color-primary-shade)] md:items-center md:p-10 md:text-center md:shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <Badge variant="purple" className="md:uppercase">
                 {room.quiz.subject === 'General'
@@ -176,7 +177,7 @@ export function TeacherLivePage() {
                   : room.quiz.subject}
               </Badge>
               <span className="font-display text-label-md text-on-surface-variant md:hidden">
-                {question.points.toLocaleString('es')} pts
+                {formatNumber(question.points)} pts
               </span>
             </div>
             <p className="font-display text-headline-sm text-on-surface md:max-w-4xl md:text-headline-lg">
@@ -217,7 +218,7 @@ export function TeacherLivePage() {
           {closed ? (
             <p
               role="status"
-              className="flex items-center justify-center gap-2 rounded-lg bg-[#e4f5df] px-4 py-3 text-center font-display text-label-lg text-answer-green-shade"
+              className="flex items-center justify-center gap-2 rounded-lg bg-success-container px-4 py-3 text-center font-display text-label-lg text-on-success-container"
             >
               <Icon name="check_circle" filled className="text-[22px]" />
               Respuesta correcta:{' '}
@@ -252,7 +253,7 @@ export function TeacherLivePage() {
                 onClick={showLeaderboard}
                 disabled={leaving}
                 className={cn(
-                  'min-h-14 gap-2 bg-primary px-6 shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container',
+                  'min-h-14 gap-2 px-6',
                 )}
               >
                 Siguiente

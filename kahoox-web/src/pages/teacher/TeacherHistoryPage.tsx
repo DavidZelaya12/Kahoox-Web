@@ -77,7 +77,7 @@ export function TeacherHistoryPage() {
       <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:gap-8 md:px-6 md:py-8 lg:px-8">
           <section className="flex flex-col gap-1">
-            <span className="hidden font-display text-label-sm text-secondary uppercase tracking-widest md:block">
+            <span className="hidden font-display text-label-sm text-ink-secondary uppercase tracking-widest md:block">
               Registro de actividad
             </span>
             <h1 className="font-display text-headline-lg-mobile font-extrabold text-on-surface md:text-headline-lg">
@@ -175,7 +175,7 @@ export function TeacherHistoryPage() {
               />
             ) : sessions.length > 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-low px-6 py-10 text-center">
-                <Icon name="search_off" className="text-[40px] text-primary" />
+                <Icon name="search_off" className="text-[40px] text-ink-primary" />
                 <p className="font-display text-title-lg text-on-surface">
                   No hay sesiones con ese nombre
                 </p>
@@ -191,7 +191,7 @@ export function TeacherHistoryPage() {
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-low px-6 py-10 text-center">
-                <Icon name="history" className="text-[40px] text-primary" />
+                <Icon name="history" className="text-[40px] text-ink-primary" />
                 <p className="font-display text-title-lg text-on-surface">
                   Aún no tienes sesiones
                 </p>

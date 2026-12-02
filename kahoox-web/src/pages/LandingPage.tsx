@@ -3,16 +3,20 @@ import { Logo } from '../components/brand/Logo'
 import { RoleCard } from '../components/landing/RoleCard'
 import { Badge } from '../components/ui/Badge'
 import { Icon } from '../components/ui/Icon'
+import { ThemeToggle } from '../components/ui/ThemeToggle'
 
 export function LandingPage() {
   return (
     <div className="min-h-svh bg-surface">
-      <main className="mx-auto flex min-h-svh w-full max-w-[1120px] flex-col px-4 py-6 md:p-8 lg:py-12">
+      <main className="relative mx-auto flex min-h-svh w-full max-w-[1120px] flex-col px-4 py-6 md:p-8 lg:py-12">
         <header className="flex items-center justify-between md:flex-col md:justify-center">
           <Logo />
-          <Badge variant="purple" className="md:hidden">
-            En vivo
-          </Badge>
+          <div className="flex items-center gap-1">
+            <Badge variant="purple" className="md:hidden">
+              En vivo
+            </Badge>
+            <ThemeToggle className="md:absolute md:top-8 md:right-8 lg:top-12" />
+          </div>
         </header>
 
         <section className="mt-6 flex flex-col gap-1.5 md:mt-10 md:items-center md:gap-0 md:text-center">
@@ -74,7 +78,7 @@ export function LandingPage() {
 
         <section
           aria-labelledby="blitz-heading"
-          className="relative mt-4 flex flex-col gap-4 overflow-hidden rounded-xl bg-inverse-surface p-6 text-inverse-on-surface shadow-md md:mt-8 md:flex-row md:items-center md:justify-between md:gap-8 md:p-8"
+          className="relative mt-4 flex flex-col gap-4 overflow-hidden rounded-xl bg-inverse-surface p-6 text-inverse-on-surface shadow-md ring-1 ring-outline-variant dark:bg-surface-container-high dark:text-on-surface md:mt-8 md:flex-row md:items-center md:justify-between md:gap-8 md:p-8"
         >
           <span
             aria-hidden="true"

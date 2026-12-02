@@ -58,7 +58,7 @@ export function SessionHistoryList({
                     <span className="rounded-full bg-secondary-fixed px-2 py-0.5 font-display text-label-sm text-on-secondary-fixed">
                       {session.accuracy}% aciertos
                     </span>
-                    <span className="inline-flex items-center gap-0.5 font-display text-label-sm text-primary">
+                    <span className="inline-flex items-center gap-0.5 font-display text-label-sm text-ink-primary">
                       Ver reporte
                       <Icon name="chevron_right" className="text-[18px]" />
                     </span>
@@ -150,7 +150,7 @@ export function SessionHistoryList({
                     <Link
                       to={`/docente/salas/${session.pin}/resultados`}
                       aria-label={`Ver resultados de ${session.quizTitle}, ${session.dateLabel}`}
-                      className="inline-flex items-center gap-1 rounded-lg px-4 py-2 font-display text-label-md whitespace-nowrap text-primary transition-colors hover:bg-primary-fixed/40 hover:text-primary-container"
+                      className="inline-flex items-center gap-1 rounded-lg px-4 py-2 font-display text-label-md whitespace-nowrap text-ink-primary transition-colors hover:bg-primary-fixed/40 hover:text-ink-primary-hover"
                     >
                       Ver resultados
                       <Icon name="arrow_forward" className="text-[18px]" />

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Logo } from '../brand/Logo'
 import { Icon } from '../ui/Icon'
+import { ThemeToggle } from '../ui/ThemeToggle'
 
 export function BlitzHeader() {
   return (
@@ -17,7 +18,7 @@ export function BlitzHeader() {
           <Link
             to="/"
             aria-label="Volver al inicio"
-            className="rounded-lg font-display text-[22px] font-extrabold tracking-[-0.03em] text-primary md:hidden"
+            className="rounded-lg font-display text-[22px] font-extrabold tracking-[-0.03em] text-ink-primary md:hidden"
           >
             kahux
           </Link>
@@ -26,9 +27,12 @@ export function BlitzHeader() {
             Modo Blitz
           </span>
         </div>
-        <span className="hidden font-body text-body-sm text-on-surface-variant sm:inline">
-          Sin cuenta · no se guarda nada
-        </span>
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="hidden font-body text-body-sm text-on-surface-variant sm:inline">
+            Sin cuenta · no se guarda nada
+          </span>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   )

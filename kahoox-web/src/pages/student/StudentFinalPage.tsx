@@ -8,6 +8,7 @@ import { getCurrentStudent, useLiveRoom } from '../../data/liveRoom'
 import { getTotalPlayers, personalizeLeaderboard } from '../../data/liveStats'
 import { mockFinalLeaderboard } from '../../data/mockData'
 import { cn } from '../../lib/cn'
+import { formatNumber } from '../../lib/format'
 
 const RING_RADIUS = 40
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
@@ -59,7 +60,7 @@ export function StudentFinalPage() {
           <Button
             size="md"
             onClick={goHome}
-            className="min-h-12 gap-2 bg-primary px-8 shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container"
+            className="min-h-12 gap-2 px-8"
           >
             <Icon name="home" className="text-[20px]" />
             Volver al inicio
@@ -87,7 +88,7 @@ export function StudentFinalPage() {
               <Icon name="celebration" className="text-[26px]" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="font-display text-label-sm text-on-primary-container uppercase md:text-primary-fixed">
+              <span className="font-display text-label-sm text-on-primary-container uppercase md:text-on-primary-muted">
                 <span className="md:hidden">Tu posición</span>
                 <span className="hidden md:inline">Resumen de tu partida</span>
               </span>
@@ -96,14 +97,14 @@ export function StudentFinalPage() {
                 {you.rank}.º lugar
                 <span className="hidden md:inline">
                   {' '}
-                  • {you.score.toLocaleString('es')} pts ({you.accuracy}%
+                  • {formatNumber(you.score)} pts ({you.accuracy}%
                   aciertos)
                 </span>
               </span>
             </div>
             <span className="flex shrink-0 flex-col items-end md:hidden">
               <span className="font-display text-headline-sm tabular-nums">
-                {you.score.toLocaleString('es')}
+                {formatNumber(you.score)}
               </span>
               <span className="font-display text-label-sm text-on-primary-container">
                 {you.accuracy}% aciertos
@@ -139,7 +140,7 @@ export function StudentFinalPage() {
               </svg>
               <span className="flex flex-col font-display leading-tight">
                 <span className="text-title-lg">{you.accuracy}%</span>
-                <span className="text-label-sm text-primary-fixed">
+                <span className="text-label-sm text-on-primary-muted">
                   Precisión
                 </span>
               </span>
@@ -158,7 +159,7 @@ export function StudentFinalPage() {
             >
               <Icon
                 name="leaderboard"
-                className="hidden text-[24px] text-primary md:inline-block"
+                className="hidden text-[24px] text-ink-primary md:inline-block"
               />
               <span className="md:hidden">Clasificación completa</span>
               <span className="hidden md:inline">
@@ -207,7 +208,7 @@ export function StudentFinalPage() {
                     ) : null}
                   </span>
                   <span className="font-display text-title-lg tabular-nums">
-                    {item.score.toLocaleString('es')}
+                    {formatNumber(item.score)}
                   </span>
                 </li>
               )
@@ -266,7 +267,7 @@ export function StudentFinalPage() {
                         <span
                           className={cn(
                             'inline-flex items-center gap-2 font-display text-title-lg',
-                            isYou ? 'text-primary' : 'text-on-surface',
+                            isYou ? 'text-ink-primary' : 'text-on-surface',
                           )}
                         >
                           {item.nickname}
@@ -284,7 +285,7 @@ export function StudentFinalPage() {
                         {item.streak}
                       </td>
                       <td className="px-8 py-4 text-right font-display text-title-lg text-on-surface tabular-nums">
-                        {item.score.toLocaleString('es')} pts
+                        {formatNumber(item.score)} pts
                       </td>
                     </tr>
                   )
@@ -298,7 +299,7 @@ export function StudentFinalPage() {
           size="lg"
           fullWidth
           onClick={goHome}
-          className="gap-2 bg-primary shadow-[0_4px_0_0_#1b1b21] hover:bg-primary-container md:hidden"
+          className="gap-2 md:hidden"
         >
           <Icon name="home" className="text-[22px]" />
           Volver al inicio

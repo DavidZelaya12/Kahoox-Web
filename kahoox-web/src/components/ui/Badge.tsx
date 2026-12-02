@@ -22,7 +22,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   purple: 'bg-primary-fixed text-on-primary-fixed',
   blue: 'bg-secondary-fixed text-on-secondary-fixed',
   amber: 'bg-tertiary-fixed text-on-tertiary-fixed',
-  green: 'bg-[#e4f5df] text-answer-green-shade',
+  green: 'bg-success-container text-on-success-container',
   red: 'bg-error-container text-on-error-container',
   outline: 'border border-outline-variant text-on-surface-variant',
 }

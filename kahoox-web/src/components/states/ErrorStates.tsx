@@ -12,7 +12,7 @@ const toneStyles: Record<
 > = {
   error: {
     tile: 'bg-error-container text-on-error-container',
-    eyebrow: 'text-error',
+    eyebrow: 'text-ink-error',
     badge: 'bg-error-container text-on-error-container',
     blob: 'bg-error-container/50',
   },
@@ -24,13 +24,13 @@ const toneStyles: Record<
   },
   amber: {
     tile: 'bg-tertiary-fixed text-on-tertiary-fixed',
-    eyebrow: 'text-on-tertiary-fixed-variant',
+    eyebrow: 'text-ink-tertiary',
     badge: 'bg-tertiary-fixed text-on-tertiary-fixed',
     blob: 'bg-tertiary-fixed/60',
   },
   blue: {
     tile: 'bg-secondary-fixed text-on-secondary-fixed',
-    eyebrow: 'text-secondary',
+    eyebrow: 'text-ink-secondary',
     badge: 'bg-secondary-fixed text-on-secondary-fixed',
     blob: 'bg-secondary-fixed/60',
   },
@@ -138,7 +138,7 @@ export function PinErrorState({ pin }: { pin: string }) {
       footer={
         <>
           <span className="inline-flex items-center gap-1.5 font-body text-body-sm text-on-surface-variant">
-            <Icon name="error" className="text-[18px] text-error" />
+            <Icon name="error" className="text-[18px] text-ink-error" />
             Intento fallido
           </span>
           <Link
@@ -158,7 +158,7 @@ export function PinErrorState({ pin }: { pin: string }) {
         <span className="font-display text-label-sm text-on-surface-variant uppercase">
           PIN ingresado
         </span>
-        <span className="font-display text-display-lg-mobile font-extrabold text-error tabular-nums md:text-display-lg">
+        <span className="font-display text-display-lg-mobile font-extrabold text-ink-error tabular-nums md:text-display-lg">
           {pin.slice(0, 3)} {pin.slice(3)}
         </span>
         <span className="font-body text-body-sm text-on-surface-variant">
@@ -244,7 +244,7 @@ export function TimeoutState({ questionLabel }: { questionLabel: string }) {
         <Icon
           name="hourglass_top"
           filled
-          className="text-[26px] text-primary motion-safe:animate-pulse"
+          className="text-[26px] text-ink-primary motion-safe:animate-pulse"
         />
         <span className="font-display text-label-lg text-on-surface">
           Esperando al profesor para continuar…
@@ -307,7 +307,7 @@ export function ConnectionLostState({
           type="button"
           onClick={retry}
           disabled={status === 'retrying'}
-          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-surface-container-lowest px-4 font-display text-label-md text-error disabled:opacity-60"
+          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-surface-container-lowest px-4 font-display text-label-md text-ink-error disabled:opacity-60"
         >
           <Icon name="refresh" className="text-[18px]" />
           Reintentar ahora
@@ -389,7 +389,7 @@ export function ConnectionLostState({
               ? 'Sesión en vivo restablecida'
               : 'Restableciendo sesión en vivo'}
           </span>
-          <span className="font-display text-label-md text-secondary tabular-nums">
+          <span className="font-display text-label-md text-ink-secondary tabular-nums">
             {progress}%
           </span>
         </div>
@@ -404,7 +404,7 @@ export function ConnectionLostState({
           <div
             className={cn(
               'h-full rounded-full transition-[width] duration-700',
-              restored ? 'bg-answer-green' : 'bg-secondary',
+              restored ? 'bg-success' : 'bg-secondary',
             )}
             style={{ width: `${progress}%` }}
           />

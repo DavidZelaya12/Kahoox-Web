@@ -78,7 +78,7 @@ export function TeacherDashboardPage() {
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:gap-8 md:px-6 md:py-8 lg:px-8">
           <section className="flex flex-wrap items-center justify-between gap-4 md:items-end md:gap-6">
             <div className="flex min-w-0 flex-col gap-1">
-              <span className="hidden font-display text-label-sm uppercase tracking-widest text-primary md:block">
+              <span className="hidden font-display text-label-sm uppercase tracking-widest text-ink-primary md:block">
                 Panel del docente
               </span>
               <h1 className="font-display text-headline-lg-mobile font-extrabold text-on-surface md:text-headline-lg">
@@ -97,7 +97,7 @@ export function TeacherDashboardPage() {
 
             <Link
               to="/docente/cuestionarios/nuevo"
-              className="inline-flex h-12 shrink-0 items-center gap-1 rounded-lg bg-primary px-4 font-display text-label-md text-on-primary shadow-[0_4px_0_0_#1b1b21] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none md:h-auto md:gap-2 md:rounded-xl md:px-8 md:py-4 md:text-label-lg md:shadow-[0_4px_0_0_var(--color-primary-container)] md:hover:bg-primary-container"
+              className="inline-flex h-12 shrink-0 items-center gap-1 rounded-lg bg-primary px-4 font-display text-label-md text-on-primary shadow-[0_4px_0_0_var(--color-primary-shade)] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none md:h-auto md:gap-2 md:rounded-xl md:px-8 md:py-4 md:text-label-lg md:shadow-[0_4px_0_0_var(--color-primary-container)] md:hover:bg-primary-container"
             >
               <Icon name="add" className="text-[20px] md:hidden" />
               <Icon
@@ -166,7 +166,7 @@ export function TeacherDashboardPage() {
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-low px-6 py-10 text-center">
-                <Icon name="quiz" className="text-[40px] text-primary" />
+                <Icon name="quiz" className="text-[40px] text-ink-primary" />
                 <p className="font-display text-title-lg text-on-surface">
                   No encontramos cuestionarios
                 </p>
@@ -192,7 +192,7 @@ export function TeacherDashboardPage() {
           >
             <div className="flex items-end justify-between gap-4">
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="hidden font-display text-label-sm uppercase tracking-widest text-secondary md:block">
+                <span className="hidden font-display text-label-sm uppercase tracking-widest text-ink-secondary md:block">
                   Registro de actividad
                 </span>
                 <h2
@@ -207,7 +207,7 @@ export function TeacherDashboardPage() {
               </span>
               <Link
                 to="/docente/historial"
-                className="shrink-0 rounded-lg px-2 py-2 font-display text-label-md text-primary transition-colors hover:bg-primary-fixed/40 md:hidden"
+                className="shrink-0 rounded-lg px-2 py-2 font-display text-label-md text-ink-primary transition-colors hover:bg-primary-fixed/40 md:hidden"
               >
                 Ver todo
               </Link>
@@ -225,7 +225,7 @@ export function TeacherDashboardPage() {
             : null
         }
         icon="sensors"
-        iconClassName="text-primary-fixed-dim"
+        iconClassName="text-primary-fixed-dim dark:text-primary-container"
       />
 
       <TeacherFooter />

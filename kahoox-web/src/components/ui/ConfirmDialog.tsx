@@ -49,7 +49,7 @@ export function ConfirmDialog({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-surface-container-lowest p-0 text-on-surface shadow-xl backdrop:bg-inverse-surface/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-surface-container-lowest p-0 text-on-surface shadow-xl backdrop:bg-black/55"
     >
       <div className="flex flex-col items-center gap-4 p-6 text-center">
         <span
