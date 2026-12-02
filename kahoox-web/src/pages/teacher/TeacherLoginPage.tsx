@@ -7,7 +7,8 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { TextField } from '../../components/ui/TextField'
-import { mockTeacher } from '../../data/mockData'
+import { ApiError } from '../../lib/api/http'
+import { useAuth } from '../../lib/auth/useAuth'
 import { cn } from '../../lib/cn'
 
 type Feedback = {
@@ -15,60 +16,59 @@ type Feedback = {
   message: string
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 export function TeacherLoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const redirectTo =
     (location.state as TeacherLoginState | null)?.from ?? '/docente'
-  const [email, setEmail] = useState('')
+  const { login } = useAuth()
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting) return
 
-    const normalizedEmail = email.trim()
+    const normalizedUsername = username.trim()
 
-    if (!normalizedEmail || !password) {
+    if (!normalizedUsername || !password) {
       setFeedback({
         tone: 'error',
-        message: 'Por favor, completa tu correo y contraseña.',
+        message: 'Por favor, completa tu usuario y contraseña.',
       })
       return
     }
 
-    if (!EMAIL_PATTERN.test(normalizedEmail)) {
+    setSubmitting(true)
+    setFeedback(null)
+
+    try {
+      await login({ username: normalizedUsername, password })
+      navigate(redirectTo, { replace: true })
+    } catch (error) {
       setFeedback({
         tone: 'error',
-        message: 'Ingresa un correo electrónico válido.',
+        message:
+          error instanceof ApiError && error.status === 401
+            ? 'Usuario o contraseña incorrectos.'
+            : error instanceof ApiError
+              ? error.message
+              : 'No pudimos conectar con el servidor. Intenta de nuevo.',
       })
-      return
+    } finally {
+      setSubmitting(false)
     }
-
-    if (password.length < 6) {
-      setFeedback({
-        tone: 'error',
-        message: 'La contraseña debe tener al menos 6 caracteres.',
-      })
-      return
-    }
-
-    sessionStorage.setItem(
-      'mockTeacher',
-      JSON.stringify({ ...mockTeacher, email: normalizedEmail }),
-    )
-    navigate(redirectTo, { replace: true })
   }
 
   function handleForgotPassword() {
-    if (!EMAIL_PATTERN.test(email.trim())) {
+    if (!username.trim()) {
       setFeedback({
         tone: 'info',
         message:
-          'Escribe el correo de tu cuenta para enviarte el enlace de recuperación.',
+          'Escribe tu usuario para enviarte el enlace de recuperación.',
       })
       return
     }
@@ -76,7 +76,7 @@ export function TeacherLoginPage() {
     setFeedback({
       tone: 'info',
       message:
-        'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.',
+        'Si el usuario está registrado, recibirás un enlace para restablecer tu contraseña.',
     })
   }
 
@@ -172,15 +172,16 @@ export function TeacherLoginPage() {
                   noValidate
                 >
                   <TextField
-                    label="Correo electrónico"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    placeholder="profe@colegio.edu"
-                    icon="mail"
-                    value={email}
+                    label="Usuario"
+                    type="text"
+                    name="username"
+                    autoComplete="username"
+                    placeholder="tu.usuario"
+                    icon="person"
+                    value={username}
+                    maxLength={80}
                     onChange={(event) => {
-                      setEmail(event.target.value)
+                      setUsername(event.target.value)
                       setFeedback(null)
                     }}
                     required
@@ -251,10 +252,19 @@ export function TeacherLoginPage() {
                   <Button
                     type="submit"
                     fullWidth
+                    disabled={submitting}
+                    aria-busy={submitting}
                     className="mt-1 h-14 gap-2"
                   >
-                    <span>Iniciar sesión</span>
-                    <Icon name="arrow_forward" className="text-[20px]" />
+                    <span>{submitting ? 'Ingresando…' : 'Iniciar sesión'}</span>
+                    <Icon
+                      name={submitting ? 'progress_activity' : 'arrow_forward'}
+                      className={cn(
+                        'text-[20px]',
+                        submitting &&
+                          'animate-spin motion-reduce:animate-none',
+                      )}
+                    />
                   </Button>
                 </form>
 

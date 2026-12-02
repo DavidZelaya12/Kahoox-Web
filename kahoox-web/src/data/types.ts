@@ -1,10 +1,3 @@
-export type Teacher = {
-  id: string
-  fullName: string
-  email: string
-  institution: string
-}
-
 export type AnswerColor = 'red' | 'blue' | 'amber' | 'green'
 export type AnswerShape = 'triangle' | 'diamond' | 'circle' | 'square'
 

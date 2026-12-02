@@ -8,7 +8,6 @@ import type {
   Quiz,
   Room,
   SessionResult,
-  Teacher,
 } from './types'
 
 const option = (
@@ -40,13 +39,6 @@ const player = (
   accuracy: 0,
   rank: 0,
 })
-
-export const mockTeacher: Teacher = {
-  id: 'teacher-maria',
-  fullName: 'María González',
-  email: 'maria.gonzalez@colegio.edu',
-  institution: 'Instituto Cervantes',
-}
 
 const treatyQuestion: Question = {
   id: 'q-treaty',

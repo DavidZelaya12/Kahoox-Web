@@ -10,13 +10,12 @@ import { Icon } from '../../components/ui/Icon'
 import { PasswordStrength } from '../../components/ui/PasswordStrength'
 import { TextField } from '../../components/ui/TextField'
 import { Toast } from '../../components/ui/Toast'
-import { mockTeacher } from '../../data/mockData'
-import type { Teacher } from '../../data/types'
+import type { UserOut } from '../../lib/api/types'
+import { useAuth } from '../../lib/auth/useAuth'
 import { cn } from '../../lib/cn'
 
 type Field =
-  | 'fullName'
-  | 'email'
+  | 'displayName'
   | 'institution'
   | 'currentPassword'
   | 'newPassword'
@@ -31,13 +30,18 @@ type Feedback = {
   message: string
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+type LocalProfile = {
+  userId: number | null
+  displayName: string
+  institution: string
+}
+
+const PROFILE_STORAGE_KEY = 'mockTeacherProfile'
 const SAVE_DELAY_MS = 600
 const TOAST_DURATION_MS = 2600
 
 const fieldIds: Record<Field, string> = {
-  fullName: 'account-full-name',
-  email: 'account-email',
+  displayName: 'account-display-name',
   institution: 'account-institution',
   currentPassword: 'account-current-password',
   newPassword: 'account-new-password',
@@ -45,8 +49,7 @@ const fieldIds: Record<Field, string> = {
 }
 
 const fieldOrder: Field[] = [
-  'fullName',
-  'email',
+  'displayName',
   'institution',
   'currentPassword',
   'newPassword',
@@ -71,12 +74,27 @@ const feedbackStyles: Record<
   },
 }
 
-function readStoredTeacher(): Teacher {
+function readStoredProfile(user: UserOut | null): LocalProfile {
+  const fallback: LocalProfile = {
+    userId: user?.id ?? null,
+    displayName: user?.display_name ?? '',
+    institution: '',
+  }
+
   try {
-    const stored = sessionStorage.getItem('mockTeacher')
-    return stored ? { ...mockTeacher, ...JSON.parse(stored) } : mockTeacher
+    const stored = sessionStorage.getItem(PROFILE_STORAGE_KEY)
+    if (!stored) return fallback
+
+    const parsed = JSON.parse(stored) as Partial<LocalProfile>
+    if (parsed.userId !== fallback.userId) return fallback
+
+    return {
+      userId: fallback.userId,
+      displayName: parsed.displayName || fallback.displayName,
+      institution: parsed.institution ?? fallback.institution,
+    }
   } catch {
-    return mockTeacher
+    return fallback
   }
 }
 
@@ -115,10 +133,12 @@ function PasswordToggle({ visible, label, onToggle }: PasswordToggleProps) {
 
 export function TeacherAccountPage() {
   const navigate = useNavigate()
-  const [teacher, setTeacher] = useState<Teacher>(readStoredTeacher)
-  const [fullName, setFullName] = useState(teacher.fullName)
-  const [email, setEmail] = useState(teacher.email)
-  const [institution, setInstitution] = useState(teacher.institution)
+  const { user, logout } = useAuth()
+  const [profile, setProfile] = useState<LocalProfile>(() =>
+    readStoredProfile(user),
+  )
+  const [displayName, setDisplayName] = useState(profile.displayName)
+  const [institution, setInstitution] = useState(profile.institution)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -132,6 +152,7 @@ export function TeacherAccountPage() {
   const [logoutOpen, setLogoutOpen] = useState(false)
   const saveTimer = useRef<number | undefined>(undefined)
   const toastTimer = useRef<number | undefined>(undefined)
+  const username = user?.username ?? ''
 
   useEffect(
     () => () => {
@@ -163,19 +184,13 @@ export function TeacherAccountPage() {
 
   function validate(): FieldErrors {
     const nextErrors: FieldErrors = {}
-    const trimmedName = fullName.trim()
-    const trimmedEmail = email.trim()
+    const trimmedName = displayName.trim()
 
     if (!trimmedName) {
-      nextErrors.fullName = 'Escribe tu nombre completo.'
-    } else if (trimmedName.length < 3) {
-      nextErrors.fullName = 'El nombre debe tener al menos 3 caracteres.'
-    }
-
-    if (!trimmedEmail) {
-      nextErrors.email = 'Escribe tu correo electrónico.'
-    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      nextErrors.email = 'Ingresa un correo electrónico válido.'
+      nextErrors.displayName = 'Escribe tu nombre para mostrar.'
+    } else if (trimmedName.length < 10) {
+      nextErrors.displayName =
+        'El nombre debe tener al menos 10 caracteres.'
     }
 
     if (!institution.trim()) {
@@ -225,16 +240,14 @@ export function TeacherAccountPage() {
       return
     }
 
-    const updatedTeacher: Teacher = {
-      ...teacher,
-      fullName: fullName.trim(),
-      email: email.trim(),
+    const updatedProfile: LocalProfile = {
+      userId: user?.id ?? null,
+      displayName: displayName.trim(),
       institution: institution.trim(),
     }
     const profileChanged =
-      updatedTeacher.fullName !== teacher.fullName ||
-      updatedTeacher.email !== teacher.email ||
-      updatedTeacher.institution !== teacher.institution
+      updatedProfile.displayName !== profile.displayName ||
+      updatedProfile.institution !== profile.institution
     const passwordChanged = Boolean(newPassword)
 
     if (!profileChanged && !passwordChanged) {
@@ -245,11 +258,13 @@ export function TeacherAccountPage() {
     setSaving(true)
     setFeedback(null)
     saveTimer.current = window.setTimeout(() => {
-      sessionStorage.setItem('mockTeacher', JSON.stringify(updatedTeacher))
-      setTeacher(updatedTeacher)
-      setFullName(updatedTeacher.fullName)
-      setEmail(updatedTeacher.email)
-      setInstitution(updatedTeacher.institution)
+      sessionStorage.setItem(
+        PROFILE_STORAGE_KEY,
+        JSON.stringify(updatedProfile),
+      )
+      setProfile(updatedProfile)
+      setDisplayName(updatedProfile.displayName)
+      setInstitution(updatedProfile.institution)
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
@@ -273,8 +288,9 @@ export function TeacherAccountPage() {
     }, SAVE_DELAY_MS)
   }
 
-  function handleLogout() {
-    sessionStorage.removeItem('mockTeacher')
+  async function handleLogout() {
+    await logout()
+    sessionStorage.removeItem(PROFILE_STORAGE_KEY)
     sessionStorage.removeItem('mockTeacherRoom')
     navigate('/')
   }
@@ -303,7 +319,7 @@ export function TeacherAccountPage() {
                     aria-hidden="true"
                     className="grid h-20 w-20 place-items-center rounded-full bg-primary font-display text-headline-lg-mobile text-on-primary shadow-md md:rounded-xl md:text-headline-lg"
                   >
-                    {getInitials(teacher.fullName)}
+                    {getInitials(profile.displayName)}
                   </div>
                   <span
                     aria-hidden="true"
@@ -318,10 +334,10 @@ export function TeacherAccountPage() {
                     id="profile-name"
                     className="max-w-full truncate font-display text-headline-sm text-on-surface"
                   >
-                    {teacher.fullName}
+                    {profile.displayName}
                   </h2>
                   <p className="hidden max-w-full truncate font-body text-body-sm text-on-surface-variant md:block">
-                    {teacher.email}
+                    @{username}
                   </p>
                   <Badge variant="purple" className="md:order-first">
                     <Icon
@@ -380,27 +396,35 @@ export function TeacherAccountPage() {
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
                   <TextField
-                    id={fieldIds.fullName}
-                    label="Nombre completo"
-                    name="fullName"
+                    id={fieldIds.displayName}
+                    label="Nombre para mostrar"
+                    name="displayName"
                     autoComplete="name"
-                    value={fullName}
-                    error={errors.fullName}
+                    value={displayName}
+                    maxLength={200}
+                    error={errors.displayName}
                     onChange={(event) =>
-                      updateField('fullName', event.target.value, setFullName)
+                      updateField(
+                        'displayName',
+                        event.target.value,
+                        setDisplayName,
+                      )
                     }
                   />
                   <TextField
-                    id={fieldIds.email}
-                    label="Correo electrónico"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    value={email}
-                    error={errors.email}
-                    onChange={(event) =>
-                      updateField('email', event.target.value, setEmail)
+                    id="account-username"
+                    label="Usuario"
+                    name="username"
+                    autoComplete="username"
+                    value={username}
+                    readOnly
+                    icon="account_circle"
+                    labelAction={
+                      <span className="font-body text-body-sm text-on-surface-variant">
+                        No editable
+                      </span>
                     }
+                    containerClassName="opacity-80"
                   />
                   <div className="md:col-span-2">
                     <TextField
@@ -420,6 +444,10 @@ export function TeacherAccountPage() {
                     />
                   </div>
                 </div>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  El perfil y la contraseña se guardan localmente hasta que la
+                  API exponga los endpoints de actualización.
+                </p>
               </section>
 
               <section

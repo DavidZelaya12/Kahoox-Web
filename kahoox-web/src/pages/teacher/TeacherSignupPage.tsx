@@ -12,7 +12,8 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { PasswordStrength } from '../../components/ui/PasswordStrength'
 import { TextField } from '../../components/ui/TextField'
-import { mockTeacher } from '../../data/mockData'
+import { ApiError } from '../../lib/api/http'
+import { useAuth } from '../../lib/auth/useAuth'
 import { cn } from '../../lib/cn'
 
 type FeedbackTone = 'error' | 'info' | 'success'
@@ -23,8 +24,6 @@ type Feedback = {
 }
 
 type LegalDocument = 'terms' | 'privacy'
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const feedbackStyles: Record<
   FeedbackTone,
@@ -46,16 +45,18 @@ const feedbackStyles: Record<
 
 export function TeacherSignupPage() {
   const navigate = useNavigate()
+  const { register } = useAuth()
   const bannerRef = useRef<HTMLDivElement>(null)
 
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [submitting, setSubmitting] = useState(false)
   const [created, setCreated] = useState(false)
 
   useEffect(() => {
@@ -89,35 +90,26 @@ export function TeacherSignupPage() {
     })
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (created) return
+    if (created || submitting) return
 
-    const normalizedName = fullName.trim()
-    const normalizedEmail = email.trim()
+    const normalizedName = displayName.trim()
+    const normalizedUsername = username.trim()
 
-    if (normalizedName.length < 2) {
+    if (normalizedName.length < 10) {
       setFeedback({
         tone: 'error',
-        message: 'Escribe tu nombre completo.',
+        message: 'El nombre para mostrar debe tener al menos 10 caracteres.',
       })
       return
     }
 
-    if (!EMAIL_PATTERN.test(normalizedEmail)) {
+    if (!normalizedUsername) {
       setFeedback({
         tone: 'error',
-        message: 'Ingresa un correo electrónico válido.',
-      })
-      return
-    }
-
-    if (normalizedEmail.toLowerCase() === mockTeacher.email.toLowerCase()) {
-      setFeedback({
-        tone: 'error',
-        message:
-          'Este correo ya está registrado. Prueba con otro o inicia sesión.',
+        message: 'Escribe un nombre de usuario.',
       })
       return
     }
@@ -147,20 +139,34 @@ export function TeacherSignupPage() {
       return
     }
 
-    sessionStorage.setItem(
-      'mockTeacher',
-      JSON.stringify({
-        ...mockTeacher,
-        fullName: normalizedName,
-        email: normalizedEmail,
-      }),
-    )
+    setSubmitting(true)
+    setFeedback(null)
 
-    setFeedback({
-      tone: 'success',
-      message: 'Tu cuenta fue creada. Entrando a tu panel…',
-    })
-    setCreated(true)
+    try {
+      await register({
+        username: normalizedUsername,
+        display_name: normalizedName,
+        password,
+      })
+
+      setFeedback({
+        tone: 'success',
+        message: 'Tu cuenta fue creada. Entrando a tu panel…',
+      })
+      setCreated(true)
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        message:
+          error instanceof ApiError
+            ? error.status === 409
+              ? 'Ese nombre de usuario ya está en uso. Prueba con otro.'
+              : error.message
+            : 'No pudimos conectar con el servidor. Intenta de nuevo.',
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -281,30 +287,32 @@ export function TeacherSignupPage() {
                   noValidate
                 >
                   <TextField
-                    label="Nombre completo"
+                    label="Nombre para mostrar"
                     type="text"
-                    name="fullName"
+                    name="displayName"
                     autoComplete="name"
                     placeholder="Ej. Laura Martínez"
                     icon="person"
-                    value={fullName}
+                    value={displayName}
+                    maxLength={200}
                     onChange={(event) => {
-                      setFullName(event.target.value)
+                      setDisplayName(event.target.value)
                       clearFeedback()
                     }}
                     required
                   />
 
                   <TextField
-                    label="Correo electrónico"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
-                    placeholder="laura.martinez@colegio.edu"
-                    icon="mail"
-                    value={email}
+                    label="Usuario"
+                    type="text"
+                    name="username"
+                    autoComplete="username"
+                    placeholder="laura.martinez"
+                    icon="account_circle"
+                    value={username}
+                    maxLength={80}
                     onChange={(event) => {
-                      setEmail(event.target.value)
+                      setUsername(event.target.value)
                       clearFeedback()
                     }}
                     required
@@ -462,15 +470,30 @@ export function TeacherSignupPage() {
                   <Button
                     type="submit"
                     fullWidth
-                    disabled={created}
+                    disabled={created || submitting}
+                    aria-busy={submitting}
                     className="mt-1 h-14 gap-2"
                   >
                     <span>
-                      {created ? 'Cuenta creada' : 'Crear cuenta'}
+                      {created
+                        ? 'Cuenta creada'
+                        : submitting
+                          ? 'Creando cuenta…'
+                          : 'Crear cuenta'}
                     </span>
                     <Icon
-                      name={created ? 'check' : 'arrow_forward'}
-                      className="text-[20px]"
+                      name={
+                        created
+                          ? 'check'
+                          : submitting
+                            ? 'progress_activity'
+                            : 'arrow_forward'
+                      }
+                      className={cn(
+                        'text-[20px]',
+                        submitting &&
+                          'animate-spin motion-reduce:animate-none',
+                      )}
                     />
                   </Button>
                 </form>
