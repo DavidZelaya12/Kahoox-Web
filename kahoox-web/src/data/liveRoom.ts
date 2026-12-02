@@ -80,20 +80,6 @@ export function updateLiveRoom(
   return next
 }
 
-// Una sala "existe" si alguien la creó en este navegador y sigue abierta.
-export function isJoinableRoom(pin: string) {
-  const raw = localStorage.getItem(storageKey(pin))
-  if (!raw) return false
-  const phase = getLiveRoom(pin).phase
-  return phase !== 'closed' && phase !== 'finished'
-}
-
-export function deleteLiveRoom(pin: string) {
-  localStorage.removeItem(storageKey(pin))
-  snapshotCache.delete(pin)
-  window.dispatchEvent(new Event(CHANGE_EVENT))
-}
-
 export function resetLiveRoom(pin: string, quiz: Quiz) {
   updateLiveRoom(pin, () => createRoom(pin, quiz))
 }

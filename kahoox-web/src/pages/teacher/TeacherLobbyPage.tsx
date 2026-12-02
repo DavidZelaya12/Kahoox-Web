@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { PlayerAvatar } from '../../components/game/PlayerAvatar'
-import {
-  HostBottomNav,
-  HostFooter,
-  HostHeader,
-} from '../../components/layout/HostChrome'
+import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
+import { TeacherFooter } from '../../components/layout/TeacherFooter'
+import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
@@ -15,7 +13,6 @@ import { Toast } from '../../components/ui/Toast'
 import { startQuestion, updateLiveRoom, useLiveRoom } from '../../data/liveRoom'
 import { mockWaitingPlayers } from '../../data/mockData'
 import { cn } from '../../lib/cn'
-import { useHostMode } from '../../lib/hostMode'
 
 const TOAST_DURATION_MS = 2600
 const MOBILE_VISIBLE_PLAYERS = 15
@@ -26,7 +23,6 @@ function formatPin(pin: string) {
 
 export function TeacherLobbyPage() {
   const { pin = '' } = useParams()
-  const { isBlitz, homePath, roomPath, mainPadding } = useHostMode()
   const navigate = useNavigate()
   const room = useLiveRoom(pin)
   const [toast, setToast] = useState<string | null>(null)
@@ -37,7 +33,7 @@ export function TeacherLobbyPage() {
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
   if (room.phase === 'question' || room.phase === 'leaderboard') {
-    return <Navigate to={roomPath(pin, 'en-vivo')} replace />
+    return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
   }
 
   const joinedIds = new Set(room.joinedPlayers.map((player) => player.id))
@@ -64,21 +60,21 @@ export function TeacherLobbyPage() {
 
   function startGame() {
     startQuestion(pin, 0)
-    navigate(roomPath(pin, 'en-vivo'))
+    navigate(`/docente/salas/${pin}/en-vivo`)
   }
 
   function closeRoom() {
     updateLiveRoom(pin, (current) => ({ ...current, phase: 'closed' }))
-    if (!isBlitz) sessionStorage.removeItem('mockTeacherRoom')
-    navigate(homePath)
+    sessionStorage.removeItem('mockTeacherRoom')
+    navigate('/docente')
   }
 
   if (room.phase === 'closed' || room.phase === 'finished') {
     return (
       <div className="flex min-h-svh flex-col bg-surface">
-        <HostHeader active="cuestionarios" />
+        <TeacherHeader active="cuestionarios" />
         <main
-          className={`flex flex-1 items-center justify-center px-4 pt-16 ${mainPadding}`}
+          className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0"
         >
           <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
             <Icon name="door_front" className="text-[40px] text-ink-primary" />
@@ -88,33 +84,28 @@ export function TeacherLobbyPage() {
                 : 'Esta partida ya terminó'}
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant">
-              {isBlitz
-                ? 'Crea un Blitz nuevo cuando quieras.'
-                : 'Inicia una sala nueva desde tus cuestionarios.'}
+              Inicia una sala nueva desde tus cuestionarios.
             </p>
             <Link
-              to={homePath}
+              to="/docente"
               className={buttonStyles({ size: 'md', className: 'mt-2 gap-2' })}
             >
-              <Icon
-                name={isBlitz ? 'bolt' : 'arrow_back'}
-                className="text-[20px]"
-              />
-              {isBlitz ? 'Crear otro Blitz' : 'Volver a mis cuestionarios'}
+              <Icon name="arrow_back" className="text-[20px]" />
+              Volver a mis cuestionarios
             </Link>
           </div>
         </main>
-        <HostFooter />
-        <HostBottomNav active="cuestionarios" />
+        <TeacherFooter />
+        <TeacherBottomNav active="cuestionarios" />
       </div>
     )
   }
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <HostHeader active="cuestionarios" />
+      <TeacherHeader active="cuestionarios" />
 
-      <main className={`flex flex-1 flex-col pt-16 ${mainPadding}`}>
+      <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:gap-8 md:px-6 md:py-8 lg:px-8">
           <section className="relative flex flex-col gap-5 overflow-hidden rounded-xl bg-primary p-6 text-on-primary shadow-lg md:p-10 lg:flex-row lg:items-center lg:justify-between">
             <span
@@ -289,8 +280,8 @@ export function TeacherLobbyPage() {
         onClose={() => setCloseOpen(false)}
       />
 
-      <HostFooter />
-      <HostBottomNav active="cuestionarios" />
+      <TeacherFooter />
+      <TeacherBottomNav active="cuestionarios" />
     </div>
   )
 }

@@ -2,11 +2,9 @@ import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { AnswerTile } from '../../components/game/AnswerTile'
 import { TimerRing } from '../../components/game/TimerRing'
-import {
-  HostBottomNav,
-  HostFooter,
-  HostHeader,
-} from '../../components/layout/HostChrome'
+import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
+import { TeacherFooter } from '../../components/layout/TeacherFooter'
+import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
@@ -20,14 +18,12 @@ import {
 import { getAnswerStats } from '../../data/liveStats'
 import { getFilledOptions } from '../../data/quizStore'
 import { cn } from '../../lib/cn'
-import { useHostMode } from '../../lib/hostMode'
 import { formatNumber } from '../../lib/format'
 
 type PendingAction = 'close' | 'finish' | null
 
 export function TeacherLivePage() {
   const { pin = '' } = useParams()
-  const { roomPath, mainPadding } = useHostMode()
   const navigate = useNavigate()
   const room = useLiveRoom(pin)
   const now = useNow()
@@ -46,16 +42,16 @@ export function TeacherLivePage() {
   }, [timeIsUp, pin])
 
   if (room.phase === 'waiting' || room.phase === 'closed') {
-    return <Navigate to={roomPath(pin, 'espera')} replace />
+    return <Navigate to={`/docente/salas/${pin}/espera`} replace />
   }
   if (room.phase === 'leaderboard' && !leaving) {
-    return <Navigate to={roomPath(pin, 'clasificacion')} replace />
+    return <Navigate to={`/docente/salas/${pin}/clasificacion`} replace />
   }
   if (room.phase === 'finished' && !leaving) {
-    return <Navigate to={roomPath(pin, 'resultados')} replace />
+    return <Navigate to={`/docente/salas/${pin}/resultados`} replace />
   }
   if (!question) {
-    return <Navigate to={roomPath(pin, 'resultados')} replace />
+    return <Navigate to={`/docente/salas/${pin}/resultados`} replace />
   }
 
   const total = room.quiz.questions.length
@@ -75,7 +71,7 @@ export function TeacherLivePage() {
       phase: 'leaderboard',
       questionClosed: true,
     }))
-    navigate(roomPath(pin, 'clasificacion'))
+    navigate(`/docente/salas/${pin}/clasificacion`)
   }
 
   function finishGame() {
@@ -85,14 +81,14 @@ export function TeacherLivePage() {
       phase: 'finished',
       questionClosed: true,
     }))
-    navigate(roomPath(pin, 'resultados'))
+    navigate(`/docente/salas/${pin}/resultados`)
   }
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <HostHeader active="cuestionarios" />
+      <TeacherHeader active="cuestionarios" />
 
-      <main className={`flex flex-1 flex-col pt-16 ${mainPadding}`}>
+      <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:gap-8 md:px-6 md:py-8 lg:px-8">
           <section className="flex items-center justify-between gap-4 rounded-xl bg-surface-container-low p-4 md:grid md:grid-cols-3 md:bg-surface-container-lowest md:p-8 md:shadow-sm">
             <div className="flex min-w-0 flex-col gap-1 md:gap-2">
@@ -284,8 +280,8 @@ export function TeacherLivePage() {
         onClose={() => setPending(null)}
       />
 
-      <HostFooter />
-      <HostBottomNav active="cuestionarios" />
+      <TeacherFooter />
+      <TeacherBottomNav active="cuestionarios" />
     </div>
   )
 }

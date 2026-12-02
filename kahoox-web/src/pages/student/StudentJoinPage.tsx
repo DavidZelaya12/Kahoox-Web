@@ -11,7 +11,6 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { Logo } from '../../components/brand/Logo'
-import { isJoinableRoom } from '../../data/liveRoom'
 import { mockRoom } from '../../data/mockData'
 
 function formatRoomCode(value: string) {
@@ -53,9 +52,7 @@ export function StudentJoinPage() {
       return
     }
 
-    // Vale la sala del dataset o cualquier sala abierta en este navegador
-    // (p. ej. un Modo Blitz lanzado en otra pestaña).
-    if (digits !== mockRoom.pin && !isJoinableRoom(digits)) {
+    if (digits !== mockRoom.pin) {
       setError('Ese código no coincide con ninguna sala activa.')
       inputRef.current?.focus()
       return

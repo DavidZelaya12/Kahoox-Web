@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { LeaderboardRow } from '../../components/game/LeaderboardRow'
-import {
-  HostBottomNav,
-  HostFooter,
-  HostHeader,
-} from '../../components/layout/HostChrome'
+import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
+import { TeacherFooter } from '../../components/layout/TeacherFooter'
+import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { startQuestion, updateLiveRoom, useLiveRoom } from '../../data/liveRoom'
@@ -14,7 +12,6 @@ import {
   getQuestionAccuracy,
   getRoundLeaderboard,
 } from '../../data/liveStats'
-import { useHostMode } from '../../lib/hostMode'
 
 const TOP_COUNT = 5
 const RING_RADIUS = 42
@@ -22,7 +19,6 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
 export function TeacherLeaderboardPage() {
   const { pin = '' } = useParams()
-  const { roomPath, mainPadding } = useHostMode()
   const navigate = useNavigate()
   const room = useLiveRoom(pin)
   const [leaving, setLeaving] = useState(false)
@@ -30,13 +26,13 @@ export function TeacherLeaderboardPage() {
 
   if (!leaving) {
     if (room.phase === 'waiting' || room.phase === 'closed') {
-      return <Navigate to={roomPath(pin, 'espera')} replace />
+      return <Navigate to={`/docente/salas/${pin}/espera`} replace />
     }
     if (room.phase === 'question') {
-      return <Navigate to={roomPath(pin, 'en-vivo')} replace />
+      return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
     }
     if (room.phase === 'finished') {
-      return <Navigate to={roomPath(pin, 'resultados')} replace />
+      return <Navigate to={`/docente/salas/${pin}/resultados`} replace />
     }
   }
 
@@ -62,18 +58,18 @@ export function TeacherLeaderboardPage() {
     setLeaving(true)
     if (isLast) {
       updateLiveRoom(pin, (current) => ({ ...current, phase: 'finished' }))
-      navigate(roomPath(pin, 'resultados'))
+      navigate(`/docente/salas/${pin}/resultados`)
       return
     }
     startQuestion(pin, room.questionIndex + 1)
-    navigate(roomPath(pin, 'en-vivo'))
+    navigate(`/docente/salas/${pin}/en-vivo`)
   }
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <HostHeader active="cuestionarios" />
+      <TeacherHeader active="cuestionarios" />
 
-      <main className={`flex flex-1 flex-col pt-16 ${mainPadding}`}>
+      <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:gap-8 md:px-6 md:py-8 lg:px-8">
           <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:flex-row md:items-end md:justify-between md:bg-transparent md:p-0 md:shadow-none">
             <div className="flex min-w-0 flex-col gap-2">
@@ -222,8 +218,8 @@ export function TeacherLeaderboardPage() {
         </div>
       </main>
 
-      <HostFooter />
-      <HostBottomNav active="cuestionarios" />
+      <TeacherFooter />
+      <TeacherBottomNav active="cuestionarios" />
     </div>
   )
 }

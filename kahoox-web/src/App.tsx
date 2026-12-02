@@ -5,11 +5,6 @@ import { Icon } from './components/ui/Icon'
 import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 
-const BlitzBuilderPage = lazy(() =>
-  import('./pages/blitz/BlitzBuilderPage').then((module) => ({
-    default: module.BlitzBuilderPage,
-  })),
-)
 const ErrorStatesPage = lazy(() =>
   import('./pages/dev/ErrorStatesPage').then((module) => ({
     default: module.ErrorStatesPage,
@@ -166,18 +161,6 @@ function App() {
           />
         </Route>
         <Route path="/docente/registro" element={<TeacherSignupPage />} />
-        {/* Modo Blitz: mismas pantallas de anfitrión, sin sesión ni historial. */}
-        <Route path="/blitz" element={<BlitzBuilderPage />} />
-        <Route path="/blitz/salas/:pin/espera" element={<TeacherLobbyPage />} />
-        <Route path="/blitz/salas/:pin/en-vivo" element={<TeacherLivePage />} />
-        <Route
-          path="/blitz/salas/:pin/clasificacion"
-          element={<TeacherLeaderboardPage />}
-        />
-        <Route
-          path="/blitz/salas/:pin/resultados"
-          element={<TeacherResultsPage />}
-        />
         <Route path="/estudiante/unirse" element={<StudentJoinPage />} />
         <Route
           path="/estudiante/sala/:pin/perfil"

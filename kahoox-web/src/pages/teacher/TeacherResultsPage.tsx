@@ -1,11 +1,9 @@
 import { useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { Podium } from '../../components/game/Podium'
-import {
-  HostBottomNav,
-  HostFooter,
-  HostHeader,
-} from '../../components/layout/HostChrome'
+import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
+import { TeacherFooter } from '../../components/layout/TeacherFooter'
+import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
@@ -25,7 +23,6 @@ import { mockFinalLeaderboard } from '../../data/mockData'
 import { getQuiz } from '../../data/quizStore'
 import { cn } from '../../lib/cn'
 import { downloadCsv } from '../../lib/downloadCsv'
-import { useHostMode } from '../../lib/hostMode'
 import { formatNumber } from '../../lib/format'
 
 function accuracyTone(value: number) {
@@ -34,25 +31,18 @@ function accuracyTone(value: number) {
   return { bar: 'bg-error', text: 'text-ink-error' }
 }
 
-function useResultsExit() {
-  const { isBlitz, mainPadding } = useHostMode()
-  const exitLink = isBlitz
-    ? { to: '/blitz', icon: 'bolt', label: 'Crear otro Blitz' }
-    : {
-        to: '/docente/historial',
-        icon: 'history',
-        label: 'Ver historial de sesiones',
-      }
-  return { mainPadding, exitLink }
+const exitLink = {
+  to: '/docente/historial',
+  icon: 'history',
+  label: 'Ver historial de sesiones',
 }
 
 function NoResults() {
-  const { mainPadding, exitLink } = useResultsExit()
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <HostHeader active="historial" />
+      <TeacherHeader active="historial" />
       <main
-        className={`flex flex-1 items-center justify-center px-4 pt-16 ${mainPadding}`}
+        className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0"
       >
         <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
           <Icon name="leaderboard" className="text-[40px] text-ink-primary" />
@@ -71,19 +61,16 @@ function NoResults() {
           </Link>
         </div>
       </main>
-      <HostFooter />
-      <HostBottomNav active="historial" />
+      <TeacherFooter />
+      <TeacherBottomNav active="historial" />
     </div>
   )
 }
 
 export function TeacherResultsPage() {
   const { pin = '' } = useParams()
-  const { isBlitz, roomPath, mainPadding } = useHostMode()
-  const exit = useResultsExit()
   const room = useLiveRoom(pin)
-  // Blitz no deja rastro: ni se busca ni se guarda en el historial.
-  const archived = isBlitz ? undefined : getHistorySessionByPin(pin)
+  const archived = getHistorySessionByPin(pin)
   const isLiveRoom = !archived || room.phase === 'finished'
 
   const quiz = isLiveRoom ? room.quiz : getQuiz(archived?.quizId ?? '')
@@ -105,7 +92,7 @@ export function TeacherResultsPage() {
   const finishedLive = isLiveRoom && room.phase === 'finished'
 
   useEffect(() => {
-    if (!finishedLive || isBlitz) return
+    if (!finishedLive) return
     saveHistorySession({
       id: `session-live-${pin}`,
       pin,
@@ -115,13 +102,13 @@ export function TeacherResultsPage() {
       playerCount: getTotalPlayers(room),
       accuracy: average,
     })
-  }, [finishedLive, isBlitz, pin, room, average])
+  }, [finishedLive, pin, room, average])
 
   if (
     isLiveRoom &&
     (room.phase === 'question' || room.phase === 'leaderboard')
   ) {
-    return <Navigate to={roomPath(pin, 'en-vivo')} replace />
+    return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
   }
   if (isLiveRoom && room.phase !== 'finished') return <NoResults />
   if (!quiz) return <NoResults />
@@ -146,9 +133,9 @@ export function TeacherResultsPage() {
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">
-      <HostHeader active="historial" />
+      <TeacherHeader active="historial" />
 
-      <main className={`flex flex-1 flex-col pt-16 ${mainPadding}`}>
+      <main className="flex flex-1 flex-col pt-16 pb-28 md:pb-0">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 md:gap-8 md:px-6 md:py-8 lg:px-8">
           <section className="relative flex flex-col gap-4 overflow-hidden rounded-xl bg-primary-container p-6 text-on-primary shadow-lg md:flex-row md:items-end md:justify-between md:bg-transparent md:p-0 md:text-on-surface md:shadow-none">
             <div className="flex min-w-0 flex-col gap-2">
@@ -201,15 +188,15 @@ export function TeacherResultsPage() {
                 Descargar CSV
               </Button>
               <Link
-                to={exit.exitLink.to}
+                to={exitLink.to}
                 className={buttonStyles({
                   size: 'md',
                   className:
                     'min-h-12 gap-2',
                 })}
               >
-                <Icon name={exit.exitLink.icon} className="text-[20px]" />
-                {exit.exitLink.label}
+                <Icon name={exitLink.icon} className="text-[20px]" />
+                {exitLink.label}
               </Link>
             </div>
           </section>
@@ -454,7 +441,7 @@ export function TeacherResultsPage() {
 
           <div className="flex flex-col gap-3 md:items-center">
             <Link
-              to={exit.exitLink.to}
+              to={exitLink.to}
               className={buttonStyles({
                 size: 'lg',
                 fullWidth: true,
@@ -462,8 +449,8 @@ export function TeacherResultsPage() {
                   'gap-2 md:w-auto md:px-10',
               })}
             >
-              <Icon name={exit.exitLink.icon} className="text-[22px]" />
-              {exit.exitLink.label}
+              <Icon name={exitLink.icon} className="text-[22px]" />
+              {exitLink.label}
             </Link>
             <Button
               variant="neutral"
@@ -478,8 +465,8 @@ export function TeacherResultsPage() {
         </div>
       </main>
 
-      <HostFooter />
-      <HostBottomNav active="historial" />
+      <TeacherFooter />
+      <TeacherBottomNav active="historial" />
     </div>
   )
 }
