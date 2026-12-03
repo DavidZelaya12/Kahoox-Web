@@ -107,7 +107,7 @@ export function createDraftQuiz(): Quiz {
     description: 'Cuestionario en preparación.',
     questionCount: 0,
     updatedLabel: 'Editado hoy',
-    coverTone: 'general',
+    cover: 'general',
     status: 'draft',
     questions: [],
   })

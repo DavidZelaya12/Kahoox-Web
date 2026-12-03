@@ -3,8 +3,9 @@ import type { Quiz } from '../../data/types'
 import { cn } from '../../lib/cn'
 import { Badge } from '../ui/Badge'
 import { Icon } from '../ui/Icon'
+import { getCoverOption } from '../../data/coverCatalog'
 import { QuizCover } from './QuizCover'
-import { quizToneStyles } from './quizToneStyles'
+import { QuizCoverIcon } from './QuizCoverIcon'
 
 type QuizCardProps = {
   quiz: Quiz
@@ -19,7 +20,7 @@ export function QuizCard({
   launchDisabled,
   onLaunch,
 }: QuizCardProps) {
-  const style = quizToneStyles[quiz.coverTone]
+  const cover = getCoverOption(quiz.cover)
   const isDraft = quiz.status === 'draft'
   const titleId = `quiz-${quiz.id}-title`
   const draftNoteId = `quiz-${quiz.id}-draft-note`
@@ -31,7 +32,7 @@ export function QuizCard({
     >
       <div className="flex flex-1 items-start gap-4 p-4 md:flex-col md:p-6">
         <QuizCover
-          tone={quiz.coverTone}
+          cover={quiz.cover}
           questionCount={quiz.questionCount}
           className="md:hidden"
         />
@@ -39,20 +40,16 @@ export function QuizCard({
         <div className="flex w-full min-w-0 flex-1 flex-col gap-1 md:gap-4">
           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'hidden h-10 w-10 shrink-0 place-items-center rounded-lg md:grid',
-                  style.tile,
-                )}
-              >
-                <Icon name={style.icon} className="text-[22px]" />
-              </span>
+              <QuizCoverIcon
+                cover={quiz.cover}
+                size={24}
+                className="hidden h-10 w-10 md:grid"
+              />
               {quiz.subject ? (
                 <span
                   className={cn(
                     'rounded-full px-2 py-0.5 font-display text-label-sm md:rounded-lg md:bg-surface-container md:px-2 md:py-1 md:uppercase md:tracking-wider md:text-on-surface-variant',
-                    style.tile,
+                    cover.palette.cover,
                   )}
                 >
                   {quiz.subject}
@@ -98,7 +95,10 @@ export function QuizCard({
 
       <div className="flex items-center gap-2 px-4 pb-4 md:justify-between md:gap-4 md:bg-surface-container-low/60 md:px-6 md:py-4">
         <span className="hidden items-center gap-2 font-display text-label-md text-on-surface md:flex">
-          <Icon name="quiz" className={cn('text-[20px]', style.accentText)} />
+          <Icon
+            name="quiz"
+            className={cn('text-[20px]', cover.palette.accent)}
+          />
           {quiz.questionCount} preguntas
         </span>
 

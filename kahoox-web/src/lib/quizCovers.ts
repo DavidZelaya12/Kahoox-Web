@@ -1,50 +1,37 @@
 import { useSyncExternalStore } from 'react'
-import type { QuizCoverTone } from '../data/types'
+import {
+  derivedCoverKey,
+  getCoverOption,
+  isCoverKey,
+} from '../data/coverCatalog'
 
-// Las portadas son un catálogo fijo del front. La elección del docente se
-// guarda en este navegador; si no eligió ninguna, se deriva del id.
+// La elección del docente se guarda en este navegador; si no eligió ninguna,
+// la portada se deriva del id del cuestionario.
 const STORAGE_KEY = 'kahux.quizCovers'
 const CHANGE_EVENT = 'kahux:quiz-covers'
 
-export const COVER_OPTIONS: { tone: QuizCoverTone; label: string }[] = [
-  { tone: 'general', label: 'General' },
-  { tone: 'biology', label: 'Ciencias' },
-  { tone: 'history', label: 'Historia' },
-  { tone: 'math', label: 'Matemáticas' },
-  { tone: 'literature', label: 'Lectura' },
-]
-
-const DERIVED_ORDER: QuizCoverTone[] = [
-  'biology',
-  'history',
-  'math',
-  'literature',
-  'general',
-]
-
-function readChoices(): Record<string, QuizCoverTone> {
+function readChoices(): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(
       localStorage.getItem(STORAGE_KEY) ?? '{}',
     )
     return parsed && typeof parsed === 'object'
-      ? (parsed as Record<string, QuizCoverTone>)
+      ? (parsed as Record<string, unknown>)
       : {}
   } catch {
     return {}
   }
 }
 
-export function getCoverTone(id: number): QuizCoverTone {
+export function getCoverKey(id: number): string {
   const chosen = readChoices()[id]
-  if (COVER_OPTIONS.some((option) => option.tone === chosen)) return chosen
-  return DERIVED_ORDER[Math.abs(id) % DERIVED_ORDER.length]
+  return isCoverKey(chosen) ? getCoverOption(chosen).key : derivedCoverKey(id)
 }
 
-export function setCoverTone(id: number, tone: QuizCoverTone) {
+export function setCoverKey(id: number, key: string) {
   localStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify({ ...readChoices(), [id]: tone }),
+    JSON.stringify({ ...readChoices(), [id]: key }),
   )
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
@@ -58,6 +45,6 @@ function subscribe(callback: () => void) {
   }
 }
 
-export function useCoverTone(id: number): QuizCoverTone {
-  return useSyncExternalStore(subscribe, () => getCoverTone(id))
+export function useCoverKey(id: number): string {
+  return useSyncExternalStore(subscribe, () => getCoverKey(id))
 }

@@ -1,6 +1,6 @@
 import { ANSWER_SLOTS, createId } from '../../data/quizStore'
 import type { Question, Quiz } from '../../data/types'
-import { getCoverTone } from '../quizCovers'
+import { getCoverKey } from '../quizCovers'
 import type {
   QuestionIn,
   QuestionOut,
@@ -66,7 +66,7 @@ export function toQuiz(set: QuestionSetOut | QuestionSetDetailOut): Quiz {
     description: '',
     questionCount: questions.length,
     updatedLabel: '',
-    coverTone: getCoverTone(id),
+    cover: getCoverKey(id),
     status: set.visibility === VISIBILITY_PUBLIC ? 'published' : 'draft',
     questions,
   }

@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import type { HistorySession, Quiz } from '../../data/types'
 import { cn } from '../../lib/cn'
-import { quizToneStyles } from '../quiz/quizToneStyles'
+import { getCoverOption } from '../../data/coverCatalog'
+import { QuizCoverIcon } from '../quiz/QuizCoverIcon'
 import { Icon } from '../ui/Icon'
 
 type SessionHistoryListProps = {
@@ -10,9 +11,8 @@ type SessionHistoryListProps = {
   showAccuracy?: boolean
 }
 
-function toneForQuiz(quizzes: Quiz[], quizId: string) {
-  const quiz = quizzes.find((item) => item.id === quizId)
-  return quizToneStyles[quiz?.coverTone ?? 'biology']
+function coverForQuiz(quizzes: Quiz[], quizId: string) {
+  return quizzes.find((item) => item.id === quizId)?.cover ?? 'trivia'
 }
 
 export function SessionHistoryList({
@@ -24,7 +24,7 @@ export function SessionHistoryList({
     <>
       <ul className="flex flex-col gap-2 md:hidden">
         {sessions.map((session) => {
-          const tone = toneForQuiz(quizzes, session.quizId)
+          const cover = coverForQuiz(quizzes, session.quizId)
 
           return (
             <li key={session.id}>
@@ -32,15 +32,7 @@ export function SessionHistoryList({
                 to={`/docente/salas/${session.pin}/resultados`}
                 className="flex items-center gap-3 rounded-xl bg-surface-container-lowest p-4 shadow-sm transition-shadow hover:shadow-md"
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'grid h-12 w-12 shrink-0 place-items-center rounded-lg',
-                    tone.tile,
-                  )}
-                >
-                  <Icon name="emoji_events" className="text-[24px]" />
-                </span>
+                <QuizCoverIcon cover={cover} size={28} className="h-12 w-12" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <h3 className="truncate font-display text-title-lg text-on-surface">
                     {session.quizTitle}
@@ -124,7 +116,8 @@ export function SessionHistoryList({
                         aria-hidden="true"
                         className={cn(
                           'h-2.5 w-2.5 shrink-0 rounded-full',
-                          toneForQuiz(quizzes, session.quizId).dot,
+                          getCoverOption(coverForQuiz(quizzes, session.quizId))
+                            .palette.dot,
                         )}
                       />
                       <span className="font-display text-title-lg text-on-surface">

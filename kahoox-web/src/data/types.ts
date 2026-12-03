@@ -19,9 +19,6 @@ export type Question = {
   options: AnswerOption[]
 }
 
-export type QuizCoverTone =
-  'biology' | 'history' | 'math' | 'literature' | 'general'
-
 export type QuizStatus = 'published' | 'draft'
 
 export type Quiz = {
@@ -31,7 +28,8 @@ export type Quiz = {
   description: string
   questionCount: number
   updatedLabel: string
-  coverTone: QuizCoverTone
+  /** Clave del catálogo de portadas (`data/coverCatalog.ts`). */
+  cover: string
   status: QuizStatus
   questions: Question[]
 }

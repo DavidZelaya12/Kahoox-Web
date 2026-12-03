@@ -12,7 +12,6 @@ import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
 import { CoverPicker } from '../../components/quiz/CoverPicker'
 import { EditorStatus } from '../../components/quiz/EditorStatus'
-import { quizToneStyles } from '../../components/quiz/quizToneStyles'
 import {
   getFilledOptions,
   getQuestionIssue,
@@ -31,7 +30,8 @@ import {
 import type { QuestionSetDetailOut } from '../../lib/api/types'
 import { useQuestionSet } from '../../lib/api/useQuestionSets'
 import { cn } from '../../lib/cn'
-import { setCoverTone, useCoverTone } from '../../lib/quizCovers'
+import { getCoverOption } from '../../data/coverCatalog'
+import { setCoverKey, useCoverKey } from '../../lib/quizCovers'
 
 const TOAST_DURATION_MS = 2600
 
@@ -390,8 +390,8 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
   const [title, setTitle] = useState(quiz.title)
   const [titleError, setTitleError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-  const coverTone = useCoverTone(setId)
-  const coverStyle = quizToneStyles[coverTone]
+  const coverKey = useCoverKey(setId)
+  const cover = getCoverOption(coverKey)
   const [coverOpen, setCoverOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(
     () => arrival?.selectId ?? quiz?.questions[0]?.id ?? null,
@@ -631,16 +631,16 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
                 <button
                   type="button"
                   onClick={() => setCoverOpen(true)}
-                  aria-label="Cambiar icono del cuestionario"
+                  aria-label={`Cambiar icono del cuestionario (actual: ${cover.label})`}
                   className={cn(
                     'relative grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-gradient-to-br transition-transform hover:scale-105 md:h-14 md:w-14',
-                    coverStyle.cover,
+                    cover.palette.cover,
                   )}
                 >
-                  <Icon
-                    name={coverStyle.icon}
-                    filled
-                    className="text-[26px] md:text-[30px]"
+                  <cover.Icon
+                    aria-hidden="true"
+                    weight="duotone"
+                    className="h-7 w-7 md:h-8 md:w-8"
                   />
                   <span
                     aria-hidden="true"
@@ -943,9 +943,9 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
 
       <CoverPicker
         open={coverOpen}
-        value={coverTone}
-        onChange={(tone) => {
-          setCoverTone(setId, tone)
+        value={coverKey}
+        onChange={(key) => {
+          setCoverKey(setId, key)
           setCoverOpen(false)
           showToast('Icono actualizado.')
         }}
