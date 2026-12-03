@@ -10,10 +10,10 @@ import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
 import { loadHistory } from '../../data/historyStore'
-import { mockRoom } from '../../data/mockData'
 import { resetLiveRoom } from '../../data/liveRoom'
 import { loadQuizzes } from '../../data/quizStore'
 import type { Quiz } from '../../data/types'
+import { gamesApi } from '../../lib/api/games'
 import type { QuestionSetOut } from '../../lib/api/types'
 import { toQuiz } from '../../lib/api/quizMapping'
 import {
@@ -21,7 +21,7 @@ import {
   useQuestionSetList,
 } from '../../lib/api/useQuestionSets'
 
-const LAUNCH_DELAY_MS = 700
+const TOAST_DURATION_MS = 3200
 
 function normalize(value: string) {
   return value
@@ -65,10 +65,11 @@ export function TeacherDashboardPage() {
   const [history] = useState(loadHistory)
   const [query, setQuery] = useState('')
   const [launchingQuiz, setLaunchingQuiz] = useState<Quiz | null>(null)
-  const launchTimer = useRef<number | undefined>(undefined)
+  const [launchError, setLaunchError] = useState<string | null>(null)
+  const errorTimer = useRef<number | undefined>(undefined)
   const searchInput = useRef<HTMLInputElement>(null)
 
-  useEffect(() => () => window.clearTimeout(launchTimer.current), [])
+  useEffect(() => () => window.clearTimeout(errorTimer.current), [])
 
   const sets = useMemo(() => page?.items ?? [], [page])
 
@@ -88,18 +89,26 @@ export function TeacherDashboardPage() {
     (set) => toQuiz(set).status === 'published',
   ).length
 
-  function handleLaunch(quiz: Quiz) {
+  async function handleLaunch(quiz: Quiz) {
     if (launchingQuiz) return
 
     setLaunchingQuiz(quiz)
-    launchTimer.current = window.setTimeout(() => {
-      sessionStorage.setItem(
-        'mockTeacherRoom',
-        JSON.stringify({ ...mockRoom, quizId: quiz.id, status: 'waiting' }),
+    setLaunchError(null)
+    try {
+      const game = await gamesApi.create(Number(quiz.id))
+      // La partida en vivo sigue en mock: se guarda el cuestionario bajo el
+      // código real para que las pantallas de juego lo usen.
+      resetLiveRoom(game.code, quiz)
+      navigate(`/docente/salas/${game.code}/espera`)
+    } catch {
+      setLaunchingQuiz(null)
+      setLaunchError('No pudimos crear la sala. Inténtalo de nuevo.')
+      window.clearTimeout(errorTimer.current)
+      errorTimer.current = window.setTimeout(
+        () => setLaunchError(null),
+        TOAST_DURATION_MS,
       )
-      resetLiveRoom(mockRoom.pin, quiz)
-      navigate(`/docente/salas/${mockRoom.pin}/espera`)
-    }, LAUNCH_DELAY_MS)
+    }
   }
 
   function clearSearch() {
@@ -254,7 +263,7 @@ export function TeacherDashboardPage() {
                     key={set.id}
                     set={set}
                     launchingId={launchingQuiz?.id ?? null}
-                    onLaunch={handleLaunch}
+                    onLaunch={(quiz) => void handleLaunch(quiz)}
                   />
                 ))}
               </div>
@@ -314,12 +323,17 @@ export function TeacherDashboardPage() {
 
       <Toast
         message={
-          launchingQuiz
+          launchError ??
+          (launchingQuiz
             ? `Preparando sala para “${launchingQuiz.title}”…`
-            : null
+            : null)
         }
-        icon="sensors"
-        iconClassName="text-primary-fixed-dim dark:text-primary-container"
+        icon={launchError ? 'error' : 'sensors'}
+        iconClassName={
+          launchError
+            ? 'text-error-container'
+            : 'text-primary-fixed-dim dark:text-primary-container'
+        }
       />
 
       <TeacherFooter />

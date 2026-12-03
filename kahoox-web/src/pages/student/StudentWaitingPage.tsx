@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { DemoControls } from '../../components/game/DemoControls'
 import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
@@ -11,7 +11,11 @@ import {
   updateLiveRoom,
   useLiveRoom,
 } from '../../data/liveRoom'
-import { mockWaitingPlayers } from '../../data/mockData'
+import { guestApi } from '../../lib/api/guest'
+import { ApiError } from '../../lib/api/http'
+import { GAME_STATUS } from '../../lib/api/types'
+import { useGuestState } from '../../lib/api/useGames'
+import { clearGuestSession, getGuestSession } from '../../lib/guest/session'
 import { useOnline } from '../../lib/useOnline'
 
 export function StudentWaitingPage() {
@@ -21,17 +25,51 @@ export function StudentWaitingPage() {
   const online = useOnline()
   const [player] = useState(getCurrentStudent)
   const [leaveOpen, setLeaveOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [session] = useState(() => getGuestSession(pin))
+  const { data: state, error: stateError } = useGuestState(
+    pin,
+    session?.token ?? null,
+  )
+  const apiClosed =
+    (state?.status === GAME_STATUS.finished && state.question_count === 0) ||
+    (stateError instanceof ApiError && stateError.status === 404)
+  const apiFinished =
+    state?.status === GAME_STATUS.finished && state.question_count > 0
+
+  // El docente inició la partida en el API: la parte en vivo sigue en mock.
+  useEffect(() => {
+    if (state?.status === GAME_STATUS.running && room.phase === 'waiting') {
+      startQuestion(pin, 0)
+    }
+  }, [state?.status, room.phase, pin])
+
+  // Sin sesión de invitado, o el API ya no la reconoce: volver a unirse.
+  if (
+    !session ||
+    (stateError instanceof ApiError && stateError.status === 401)
+  ) {
+    return <Navigate to="/estudiante/unirse" replace />
+  }
 
   if (room.phase === 'question' || room.phase === 'leaderboard') {
     return <Navigate to={`/estudiante/sala/${pin}/pregunta`} replace />
   }
-  if (room.phase === 'finished') {
+  if (room.phase === 'finished' || apiFinished) {
     return <Navigate to={`/estudiante/sala/${pin}/clasificacion`} replace />
   }
 
-  const playerCount = mockWaitingPlayers.length + room.joinedPlayers.length
+  const playerCount = state?.participant_count ?? 1
 
-  function leaveRoom() {
+  async function leaveRoom() {
+    if (leaving || !session) return
+    setLeaving(true)
+    try {
+      await guestApi.leave(pin, session.token)
+    } catch {
+      // Si la sala ya no existe o no está en espera, se sale igualmente.
+    }
+    clearGuestSession(pin)
     updateLiveRoom(pin, (current) => ({
       ...current,
       joinedPlayers: current.joinedPlayers.filter(
@@ -41,7 +79,7 @@ export function StudentWaitingPage() {
     navigate('/estudiante/unirse')
   }
 
-  if (room.phase === 'closed') {
+  if (room.phase === 'closed' || apiClosed) {
     return (
       <StudentGameLayout title="Sala cerrada" player={player}>
         <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-lg">
@@ -83,7 +121,9 @@ export function StudentWaitingPage() {
           className="mx-auto inline-flex items-center gap-2 rounded-full bg-secondary-fixed px-4 py-1.5 font-display text-label-md text-on-secondary-fixed md:hidden"
         >
           <Icon name="groups" className="text-[18px]" />
-          {playerCount} jugadores en la sala
+          {playerCount === 1
+            ? '1 jugador en la sala'
+            : `${playerCount} jugadores en la sala`}
         </span>
 
         <section className="relative flex flex-col items-center gap-5 overflow-hidden rounded-xl bg-surface-container-lowest px-6 py-10 text-center shadow-lg md:border-t-8 md:border-ink-primary md:px-12 md:py-14">
@@ -99,7 +139,9 @@ export function StudentWaitingPage() {
               }
             />
             <Icon name="groups" className="text-[18px]" />
-            {playerCount} jugadores en la sala
+            {playerCount === 1
+              ? '1 jugador en la sala'
+              : `${playerCount} jugadores en la sala`}
           </span>
 
           <span className="grid h-24 w-24 place-items-center rounded-full bg-primary/15 motion-safe:animate-pulse md:h-28 md:w-28 md:bg-primary-fixed md:shadow-md">
@@ -131,7 +173,9 @@ export function StudentWaitingPage() {
             <Icon
               name={online ? 'wifi' : 'wifi_off'}
               className={
-                online ? 'text-[18px] text-ink-secondary' : 'text-[18px] text-ink-error'
+                online
+                  ? 'text-[18px] text-ink-secondary'
+                  : 'text-[18px] text-ink-error'
               }
             />
             {online ? 'Conectado a la sala ' : 'Sin conexión · sala '}
@@ -172,7 +216,7 @@ export function StudentWaitingPage() {
         confirmLabel="Salir"
         icon="logout"
         confirmVariant="danger"
-        onConfirm={leaveRoom}
+        onConfirm={() => void leaveRoom()}
         onClose={() => setLeaveOpen(false)}
       />
     </StudentGameLayout>

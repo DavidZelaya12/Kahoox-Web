@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { StudentFooter } from '../../components/layout/StudentFooter'
 import { StudentHeader } from '../../components/layout/StudentHeader'
@@ -11,13 +6,13 @@ import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { Logo } from '../../components/brand/Logo'
-import { mockRoom } from '../../data/mockData'
+import { guestApi } from '../../lib/api/guest'
+import { ApiError } from '../../lib/api/http'
+import { GAME_STATUS } from '../../lib/api/types'
 
 function formatRoomCode(value: string) {
   const digits = value.replace(/\D/g, '').slice(0, 6)
-  return digits.length > 3
-    ? `${digits.slice(0, 3)} ${digits.slice(3)}`
-    : digits
+  return digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits
 }
 
 export function StudentJoinPage() {
@@ -26,20 +21,15 @@ export function StudentJoinPage() {
 
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [connectingPin, setConnectingPin] = useState<string | null>(null)
-  const connecting = connectingPin !== null
+  const [connecting, setConnecting] = useState(false)
 
-  useEffect(() => {
-    if (!connectingPin) return
+  function fail(message: string) {
+    setError(message)
+    setConnecting(false)
+    inputRef.current?.focus()
+  }
 
-    const timer = window.setTimeout(
-      () => navigate(`/estudiante/sala/${connectingPin}/perfil`),
-      700,
-    )
-    return () => window.clearTimeout(timer)
-  }, [connectingPin, navigate])
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (connecting) return
@@ -52,22 +42,27 @@ export function StudentJoinPage() {
       return
     }
 
-    if (digits !== mockRoom.pin) {
-      setError('Ese código no coincide con ninguna sala activa.')
-      inputRef.current?.focus()
-      return
+    setError(null)
+    setConnecting(true)
+
+    try {
+      const game = await guestApi.info(digits)
+      if (game.can_join) {
+        navigate(`/estudiante/sala/${digits}/perfil`)
+        return
+      }
+      fail(
+        game.status === GAME_STATUS.running
+          ? 'Esta partida ya comenzó. Pide a tu docente que abra una sala nueva.'
+          : 'Esta sala ya está cerrada.',
+      )
+    } catch (requestError) {
+      fail(
+        requestError instanceof ApiError && requestError.status === 404
+          ? 'Ese código no coincide con ninguna sala activa.'
+          : 'No pudimos conectar con la sala. Revisa tu conexión e inténtalo de nuevo.',
+      )
     }
-
-    setError(null)
-    setConnectingPin(digits)
-  }
-
-  function fillDemoCode() {
-    if (connecting) return
-
-    setCode(formatRoomCode(mockRoom.pin))
-    setError(null)
-    inputRef.current?.focus()
   }
 
   return (
@@ -116,7 +111,7 @@ export function StudentJoinPage() {
 
               <form
                 className="mt-6 flex w-full flex-col gap-4 md:mt-0 md:gap-5"
-                onSubmit={handleSubmit}
+                onSubmit={(event) => void handleSubmit(event)}
                 aria-busy={connecting}
                 noValidate
               >
@@ -178,34 +173,15 @@ export function StudentJoinPage() {
               </form>
             </div>
 
-            <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-surface-container-low px-4 py-2 md:w-auto md:justify-center md:rounded-full md:bg-surface-container-high md:px-5 md:py-2.5">
+            <div className="flex w-full items-center justify-center gap-2 rounded-xl bg-surface-container-low px-4 py-2 md:w-auto md:justify-center md:rounded-full md:bg-surface-container-high md:px-5 md:py-2.5">
               <div className="flex min-w-0 items-center gap-2">
-                <Icon
-                  name="help"
-                  className="text-ink-primary md:hidden"
-                />
+                <Icon name="help" className="text-ink-primary md:hidden" />
                 <span className="font-body text-body-sm text-on-surface-variant">
                   ¿No ves el código? Pídelo a tu{' '}
                   <span className="md:hidden">profe</span>
                   <span className="hidden md:inline">docente</span>
                 </span>
               </div>
-
-              <span
-                aria-hidden="true"
-                className="hidden shrink-0 text-outline md:inline"
-              >
-                •
-              </span>
-
-              <button
-                type="button"
-                disabled={connecting}
-                onClick={fillDemoCode}
-                className="shrink-0 rounded-lg bg-secondary-fixed px-2 py-1 font-display text-label-sm font-bold text-on-secondary-fixed transition-transform active:translate-y-0.5 disabled:opacity-60 md:bg-transparent md:px-0 md:py-0 md:text-label-md md:text-ink-primary md:hover:underline"
-              >
-                Probar {formatRoomCode(mockRoom.pin)}
-              </button>
             </div>
           </div>
         </section>

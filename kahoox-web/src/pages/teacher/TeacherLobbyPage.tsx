@@ -8,10 +8,15 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { EditorStatus } from '../../components/quiz/EditorStatus'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
 import { startQuestion, updateLiveRoom, useLiveRoom } from '../../data/liveRoom'
-import { mockWaitingPlayers } from '../../data/mockData'
+import { gamesApi } from '../../lib/api/games'
+import { ApiError } from '../../lib/api/http'
+import { GAME_STATUS } from '../../lib/api/types'
+import { useGameInfo, useGameParticipants } from '../../lib/api/useGames'
+import { avatarColorFor } from '../../lib/avatar'
 import { cn } from '../../lib/cn'
 
 const TOAST_DURATION_MS = 2600
@@ -28,16 +33,61 @@ export function TeacherLobbyPage() {
   const [toast, setToast] = useState<string | null>(null)
   const [closeOpen, setCloseOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const [busy, setBusy] = useState<'start' | 'close' | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
+  const { data: info, error: infoError } = useGameInfo(pin, true)
+  const isLobby = info?.status === GAME_STATUS.lobby
+  const { data: participants } = useGameParticipants(pin, isLobby)
+  // Los que entran después de abrir la sala se marcan como “Nuevo”.
+  const [initialIds, setInitialIds] = useState<Set<number> | null>(null)
+  if (participants && initialIds === null) {
+    setInitialIds(new Set(participants.map((item) => item.id)))
+  }
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+
+  // La partida ya empezó en el API (p. ej. otra pestaña): arranca el mock.
+  useEffect(() => {
+    if (info?.status === GAME_STATUS.running && room.phase === 'waiting') {
+      startQuestion(pin, 0)
+    }
+  }, [info?.status, room.phase, pin])
 
   if (room.phase === 'question' || room.phase === 'leaderboard') {
     return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
   }
 
-  const joinedIds = new Set(room.joinedPlayers.map((player) => player.id))
-  const players = [...room.joinedPlayers, ...mockWaitingPlayers]
+  if (infoError instanceof ApiError && infoError.status === 404) {
+    return (
+      <EditorStatus
+        kind="not-found"
+        title="No encontramos esta sala"
+        description="Puede que el código no sea correcto o que la sala se haya eliminado."
+        backTo="/docente"
+        backLabel="Volver a mis cuestionarios"
+      />
+    )
+  }
+  if (!info) {
+    return infoError ? (
+      <EditorStatus
+        kind="error"
+        title="No pudimos cargar la sala"
+        description="Revisa tu conexión. Reintentaremos automáticamente."
+        backTo="/docente"
+        backLabel="Volver a mis cuestionarios"
+      />
+    ) : (
+      <EditorStatus kind="loading" label="Cargando sala…" />
+    )
+  }
+
+  const players = (participants ?? []).map((participant) => ({
+    id: participant.id,
+    nickname: participant.nickname,
+    avatarColor: avatarColorFor(participant.id),
+    isNew: initialIds ? !initialIds.has(participant.id) : false,
+  }))
   const hiddenCount = Math.max(players.length - MOBILE_VISIBLE_PLAYERS, 0)
 
   function showToast(message: string) {
@@ -58,30 +108,53 @@ export function TeacherLobbyPage() {
     }
   }
 
-  function startGame() {
-    startQuestion(pin, 0)
-    navigate(`/docente/salas/${pin}/en-vivo`)
+  async function startGame() {
+    if (busy) return
+    setBusy('start')
+    try {
+      await gamesApi.start(pin)
+      startQuestion(pin, 0)
+      navigate(`/docente/salas/${pin}/en-vivo`)
+    } catch {
+      setBusy(null)
+      showToast('No se pudo iniciar la partida. Inténtalo de nuevo.')
+    }
   }
 
-  function closeRoom() {
+  async function closeRoom() {
+    if (busy) return
+    setBusy('close')
+    try {
+      await gamesApi.close(pin)
+    } catch (error) {
+      // 409: ya estaba terminada; se cierra igual en local.
+      if (!(error instanceof ApiError && error.status === 409)) {
+        setBusy(null)
+        setCloseOpen(false)
+        showToast('No se pudo cerrar la sala. Inténtalo de nuevo.')
+        return
+      }
+    }
     updateLiveRoom(pin, (current) => ({ ...current, phase: 'closed' }))
     sessionStorage.removeItem('mockTeacherRoom')
     navigate('/docente')
   }
 
-  if (room.phase === 'closed' || room.phase === 'finished') {
+  if (
+    info.status === GAME_STATUS.finished ||
+    room.phase === 'closed' ||
+    room.phase === 'finished'
+  ) {
     return (
       <div className="flex min-h-svh flex-col bg-surface">
         <TeacherHeader active="cuestionarios" />
-        <main
-          className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0"
-        >
+        <main className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0">
           <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
             <Icon name="door_front" className="text-[40px] text-ink-primary" />
             <h1 className="font-display text-headline-sm text-on-surface">
-              {room.phase === 'closed'
-                ? 'Esta sala está cerrada'
-                : 'Esta partida ya terminó'}
+              {room.phase === 'finished'
+                ? 'Esta partida ya terminó'
+                : 'Esta sala está cerrada'}
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant">
               Inicia una sala nueva desde tus cuestionarios.
@@ -120,7 +193,7 @@ export function TeacherLobbyPage() {
                 </span>
               </div>
               <h1 className="font-display text-headline-lg-mobile text-on-primary md:text-display-lg">
-                {room.quiz.title || 'Cuestionario sin título'}
+                {info.title}
               </h1>
               <p className="hidden font-body text-body-lg text-on-primary-muted md:block">
                 Pide a tus estudiantes que entren en{' '}
@@ -172,10 +245,14 @@ export function TeacherLobbyPage() {
                     name="groups"
                     className="hidden text-[22px] md:inline-block"
                   />
-                  {players.length} estudiantes
+                  {players.length === 1
+                    ? '1 estudiante'
+                    : `${players.length} estudiantes`}
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant md:text-body-md">
-                  Listos para comenzar la partida
+                  {players.length > 0
+                    ? 'Listos para comenzar la partida'
+                    : 'Esperando a que entren estudiantes…'}
                 </span>
               </div>
               <Badge
@@ -188,16 +265,27 @@ export function TeacherLobbyPage() {
             <div className="grid grid-cols-2 gap-3 md:flex md:flex-row-reverse">
               <Button
                 size="md"
-                onClick={startGame}
+                onClick={() => void startGame()}
+                disabled={players.length === 0 || busy !== null}
+                aria-busy={busy === 'start'}
                 className="order-first min-h-14 gap-2 px-3 whitespace-nowrap md:order-none md:px-8"
               >
-                <Icon name="play_arrow" filled className="text-[22px]" />
-                Iniciar juego
+                <Icon
+                  name={busy === 'start' ? 'progress_activity' : 'play_arrow'}
+                  filled={busy !== 'start'}
+                  className={cn(
+                    'text-[22px]',
+                    busy === 'start' &&
+                      'animate-spin motion-reduce:animate-none',
+                  )}
+                />
+                {busy === 'start' ? 'Iniciando…' : 'Iniciar juego'}
               </Button>
               <Button
                 variant="danger"
                 size="md"
                 onClick={() => setCloseOpen(true)}
+                disabled={busy !== null}
                 className="min-h-14 gap-2 px-3 whitespace-nowrap md:px-6"
               >
                 <Icon name="close" className="text-[22px]" />
@@ -218,6 +306,21 @@ export function TeacherLobbyPage() {
                 Participantes unidos
               </h2>
             </div>
+            {players.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-lowest px-6 py-10 text-center shadow-sm md:bg-surface-container-lowest">
+                <Icon
+                  name="hourglass_top"
+                  className="text-[40px] text-ink-primary motion-safe:animate-pulse"
+                />
+                <p className="font-display text-title-lg text-on-surface">
+                  Aún no ha entrado nadie
+                </p>
+                <p className="max-w-sm font-body text-body-sm text-on-surface-variant">
+                  Comparte el código {formatPin(pin)}. Los estudiantes
+                  aparecerán aquí en cuanto se unan.
+                </p>
+              </div>
+            ) : null}
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-4 lg:grid-cols-6">
               {players.map((player, index) => (
                 <li
@@ -227,8 +330,7 @@ export function TeacherLobbyPage() {
                     !showAll &&
                       index >= MOBILE_VISIBLE_PLAYERS &&
                       'hidden md:flex',
-                    joinedIds.has(player.id) &&
-                      'ring-2 ring-tertiary-fixed-dim',
+                    player.isNew && 'ring-2 ring-tertiary-fixed-dim',
                   )}
                 >
                   <span
@@ -244,7 +346,7 @@ export function TeacherLobbyPage() {
                   <span className="truncate font-display text-label-lg text-on-surface md:text-title-lg">
                     {player.nickname}
                   </span>
-                  {joinedIds.has(player.id) ? (
+                  {player.isNew ? (
                     <span className="absolute -top-2 right-2 rounded-full bg-tertiary-fixed px-2 font-display text-label-sm text-on-tertiary-fixed">
                       Nuevo
                     </span>
@@ -276,7 +378,7 @@ export function TeacherLobbyPage() {
         confirmLabel="Cerrar sala"
         icon="door_front"
         confirmVariant="danger"
-        onConfirm={closeRoom}
+        onConfirm={() => void closeRoom()}
         onClose={() => setCloseOpen(false)}
       />
 

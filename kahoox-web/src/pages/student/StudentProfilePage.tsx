@@ -5,13 +5,12 @@ import { StudentHeader } from '../../components/layout/StudentHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
 import { updateLiveRoom } from '../../data/liveRoom'
-import {
-  mockNicknameSuggestions,
-  mockReservedNicknames,
-  mockRoom,
-} from '../../data/mockData'
+import { mockNicknameSuggestions } from '../../data/mockData'
 import type { Player } from '../../data/types'
+import { guestApi } from '../../lib/api/guest'
+import { ApiError } from '../../lib/api/http'
 import { cn } from '../../lib/cn'
+import { setGuestSession } from '../../lib/guest/session'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
 
 type AvatarColor = {
@@ -40,9 +39,7 @@ const suggestionIcons = ['auto_awesome', 'bolt', 'rocket_launch']
 
 function formatRoomCode(value: string) {
   const digits = value.replace(/\D/g, '').slice(0, 6)
-  return digits.length > 3
-    ? `${digits.slice(0, 3)} ${digits.slice(3)}`
-    : digits
+  return digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits
 }
 
 function getInitials(nickname: string) {
@@ -57,9 +54,7 @@ function getInitials(nickname: string) {
   }
 
   const compact = trimmed.replace(/[^\p{L}\p{N}]/gu, '')
-  const capitals = [...compact].filter((character) =>
-    /\p{Lu}/u.test(character),
-  )
+  const capitals = [...compact].filter((character) => /\p{Lu}/u.test(character))
 
   if (capitals.length >= 2) {
     return `${capitals[0]}${capitals[1]}`.toUpperCase()
@@ -68,25 +63,18 @@ function getInitials(nickname: string) {
   return compact.charAt(0).toUpperCase() || '?'
 }
 
-function normalizeNickname(nickname: string) {
-  return nickname
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, '')
-}
-
 export function StudentProfilePage() {
   const navigate = useNavigate()
   const { pin } = useParams<{ pin: string }>()
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const roomPin = pin?.replace(/\D/g, '').slice(0, 6) || mockRoom.pin
+  const roomPin = pin?.replace(/\D/g, '').slice(0, 6) ?? ''
   const displayPin = formatRoomCode(roomPin)
 
   const [nickname, setNickname] = useState('')
   const [selectedColor, setSelectedColor] = useState(avatarColors[0])
   const [error, setError] = useState<string | null>(null)
+  const [joining, setJoining] = useState(false)
 
   const initials = getInitials(nickname)
 
@@ -101,15 +89,12 @@ export function StudentProfilePage() {
       return 'El pseudónimo debe tener al menos 3 caracteres.'
     }
 
-    if (mockReservedNicknames.includes(normalizeNickname(trimmed))) {
-      return 'Este pseudónimo ya está en uso o no es apropiado. Elige otro.'
-    }
-
     return null
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (joining) return
 
     const validationError = validateNickname(nickname)
 
@@ -121,9 +106,38 @@ export function StudentProfilePage() {
 
     const cleanNickname = nickname.trim().replace(/\s+/g, ' ')
 
+    setJoining(true)
+    setError(null)
+    let joined
+    try {
+      joined = await guestApi.join(roomPin, { nickname: cleanNickname })
+    } catch (requestError) {
+      setJoining(false)
+      setError(
+        requestError instanceof ApiError
+          ? requestError.status === 404
+            ? 'Esta sala ya no existe. Vuelve a introducir el código.'
+            : /nickname/i.test(requestError.message)
+              ? 'Ese pseudónimo ya está en uso en esta sala. Elige otro.'
+              : requestError.status === 409
+                ? 'La sala ya no admite jugadores: la partida comenzó o se cerró.'
+                : 'No pudimos unirte a la sala. Inténtalo de nuevo.'
+          : 'No pudimos conectar con la sala. Revisa tu conexión.',
+      )
+      inputRef.current?.focus()
+      return
+    }
+
+    setGuestSession({
+      code: roomPin,
+      participantId: joined.participant_id,
+      nickname: joined.nickname,
+      token: joined.token,
+    })
+
     const player: Player = {
-      id: `student-${Date.now()}`,
-      nickname: cleanNickname,
+      id: String(joined.participant_id),
+      nickname: joined.nickname,
       initials: getInitials(cleanNickname),
       avatarColor: selectedColor.value,
       score: 0,
@@ -175,7 +189,7 @@ export function StudentProfilePage() {
           </div>
 
           <form
-            onSubmit={handleSubmit}
+            onSubmit={(event) => void handleSubmit(event)}
             noValidate
             className="relative z-10 flex w-full max-w-md flex-col gap-4 md:max-w-xl md:gap-5 md:rounded-xl md:bg-surface-container-lowest md:p-8 md:shadow-xl lg:p-10"
           >
@@ -322,11 +336,7 @@ export function StudentProfilePage() {
                   role="alert"
                   className="flex items-start gap-2.5 rounded-lg bg-error-container p-3 text-on-error-container"
                 >
-                  <Icon
-                    name="error"
-                    filled
-                    className="mt-0.5 text-[18px]"
-                  />
+                  <Icon name="error" filled className="mt-0.5 text-[18px]" />
                   <p className="min-w-0 flex-1 font-body text-body-sm">
                     {error}
                   </p>
@@ -363,10 +373,18 @@ export function StudentProfilePage() {
             <Button
               type="submit"
               fullWidth
+              disabled={joining}
+              aria-busy={joining}
               className="h-14 gap-2 rounded-xl md:rounded-lg"
             >
-              <span>Entrar a la sala</span>
-              <Icon name="arrow_forward" className="text-[20px]" />
+              <span>{joining ? 'Entrando…' : 'Entrar a la sala'}</span>
+              <Icon
+                name={joining ? 'progress_activity' : 'arrow_forward'}
+                className={cn(
+                  'text-[20px]',
+                  joining && 'animate-spin motion-reduce:animate-none',
+                )}
+              />
             </Button>
           </form>
         </section>

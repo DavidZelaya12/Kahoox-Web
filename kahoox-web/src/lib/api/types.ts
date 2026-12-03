@@ -103,3 +103,60 @@ export type QuestionSetPage = {
 export type QuestionOrderIn = {
   question_ids: number[]
 }
+
+/** 0 = sala de espera, 1 = en curso, 2 = terminada (o cerrada). */
+export type GameStatus = 0 | 1 | 2
+
+export const GAME_STATUS = { lobby: 0, running: 1, finished: 2 } as const
+
+export type GameOut = {
+  code: string
+  status: GameStatus
+  started_at: string | null
+  finished_at: string | null
+  base_points: number
+  question_order: number[]
+}
+
+export type GamePublicOut = {
+  code: string
+  title: string
+  status: GameStatus
+  question_count: number
+  can_join: boolean
+}
+
+export type HostParticipantRow = {
+  id: number
+  nickname: string
+  score: number
+  streak: number
+  rank: number
+  answered_count: number
+  accuracy: number
+}
+
+export type JoinIn = {
+  nickname: string
+}
+
+export type JoinOut = {
+  participant_id: number
+  nickname: string
+  token: string
+  game_title: string
+  question_count: number
+  status: GameStatus
+}
+
+export type GameStateOut = {
+  status: GameStatus
+  current_index: number | null
+  current_question_id: number | null
+  question_count: number
+  answered_count: number
+  score: number
+  streak: number
+  rank: number
+  participant_count: number
+}

@@ -12,6 +12,7 @@ import {
   getQuestionAccuracy,
   getRoundLeaderboard,
 } from '../../data/liveStats'
+import { finishGameInBackground } from '../../lib/api/games'
 
 const TOP_COUNT = 5
 const RING_RADIUS = 42
@@ -57,6 +58,7 @@ export function TeacherLeaderboardPage() {
   function goNext() {
     setLeaving(true)
     if (isLast) {
+      finishGameInBackground(pin)
       updateLiveRoom(pin, (current) => ({ ...current, phase: 'finished' }))
       navigate(`/docente/salas/${pin}/resultados`)
       return

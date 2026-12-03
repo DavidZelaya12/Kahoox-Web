@@ -9,6 +9,7 @@ import { getTotalPlayers, personalizeLeaderboard } from '../../data/liveStats'
 import { mockFinalLeaderboard } from '../../data/mockData'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
+import { clearGuestSession } from '../../lib/guest/session'
 
 const RING_RADIUS = 40
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
@@ -38,6 +39,7 @@ export function StudentFinalPage() {
   function goHome() {
     sessionStorage.removeItem('mockStudentPlayer')
     sessionStorage.removeItem(`mockStudentResults:${pin}`)
+    clearGuestSession(pin)
     navigate('/')
   }
 
@@ -57,11 +59,7 @@ export function StudentFinalPage() {
               Cuestionario en vivo • {room.quiz.title}
             </p>
           </div>
-          <Button
-            size="md"
-            onClick={goHome}
-            className="min-h-12 gap-2 px-8"
-          >
+          <Button size="md" onClick={goHome} className="min-h-12 gap-2 px-8">
             <Icon name="home" className="text-[20px]" />
             Volver al inicio
           </Button>
@@ -97,8 +95,7 @@ export function StudentFinalPage() {
                 {you.rank}.º lugar
                 <span className="hidden md:inline">
                   {' '}
-                  • {formatNumber(you.score)} pts ({you.accuracy}%
-                  aciertos)
+                  • {formatNumber(you.score)} pts ({you.accuracy}% aciertos)
                 </span>
               </span>
             </div>

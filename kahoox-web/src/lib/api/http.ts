@@ -49,8 +49,9 @@ export async function apiRequest<T>(
     finalHeaders.set('Content-Type', 'application/json')
   }
 
+  // Las llamadas del estudiante envían su propio token de invitado.
   const token = getHostToken()
-  if (token) {
+  if (token && !finalHeaders.has('Authorization')) {
     finalHeaders.set('Authorization', `Bearer ${token}`)
   }
 

@@ -19,6 +19,7 @@ import { getAnswerStats } from '../../data/liveStats'
 import { getFilledOptions } from '../../data/quizStore'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
+import { finishGameInBackground } from '../../lib/api/games'
 
 type PendingAction = 'close' | 'finish' | null
 
@@ -76,6 +77,7 @@ export function TeacherLivePage() {
 
   function finishGame() {
     setLeaving(true)
+    finishGameInBackground(pin)
     updateLiveRoom(pin, (current) => ({
       ...current,
       phase: 'finished',
@@ -248,9 +250,7 @@ export function TeacherLivePage() {
                 size="md"
                 onClick={showLeaderboard}
                 disabled={leaving}
-                className={cn(
-                  'min-h-14 gap-2 px-6',
-                )}
+                className={cn('min-h-14 gap-2 px-6')}
               >
                 Siguiente
                 <Icon name="arrow_forward" className="text-[22px]" />
