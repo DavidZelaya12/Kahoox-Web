@@ -1,5 +1,6 @@
 import { ANSWER_SLOTS, createId } from '../../data/quizStore'
-import type { Question, Quiz, QuizCoverTone } from '../../data/types'
+import type { Question, Quiz } from '../../data/types'
+import { getCoverTone } from '../quizCovers'
 import type {
   QuestionIn,
   QuestionOut,
@@ -13,19 +14,6 @@ export const MIN_QUIZ_TITLE_LENGTH = 10
 export const MIN_PROMPT_LENGTH = 3
 
 const VISIBILITY_PUBLIC = 1
-
-// La portada no se guarda en el API: se deriva del id para que sea estable.
-const COVER_TONES: QuizCoverTone[] = [
-  'biology',
-  'history',
-  'math',
-  'literature',
-  'general',
-]
-
-export function coverToneFor(id: number): QuizCoverTone {
-  return COVER_TONES[Math.abs(id) % COVER_TONES.length]
-}
 
 export function parseApiId(value: string): number | null {
   return /^\d+$/.test(value) ? Number(value) : null
@@ -78,7 +66,7 @@ export function toQuiz(set: QuestionSetOut | QuestionSetDetailOut): Quiz {
     description: '',
     questionCount: questions.length,
     updatedLabel: '',
-    coverTone: coverToneFor(id),
+    coverTone: getCoverTone(id),
     status: set.visibility === VISIBILITY_PUBLIC ? 'published' : 'draft',
     questions,
   }

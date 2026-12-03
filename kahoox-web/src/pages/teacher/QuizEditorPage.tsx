@@ -10,7 +10,9 @@ import { buttonStyles } from '../../components/ui/buttonStyles'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
+import { CoverPicker } from '../../components/quiz/CoverPicker'
 import { EditorStatus } from '../../components/quiz/EditorStatus'
+import { quizToneStyles } from '../../components/quiz/quizToneStyles'
 import {
   getFilledOptions,
   getQuestionIssue,
@@ -29,6 +31,7 @@ import {
 import type { QuestionSetDetailOut } from '../../lib/api/types'
 import { useQuestionSet } from '../../lib/api/useQuestionSets'
 import { cn } from '../../lib/cn'
+import { setCoverTone, useCoverTone } from '../../lib/quizCovers'
 
 const TOAST_DURATION_MS = 2600
 
@@ -275,7 +278,17 @@ function QuestionRow({
 }
 
 // Reutiliza un borrador vacío con el título por defecto antes de crear otro.
-async function createOrReuseDraft(): Promise<number> {
+// La petición en curso se comparte para no crear dos (StrictMode, doble clic).
+let draftRequest: Promise<number> | null = null
+
+function createOrReuseDraft(): Promise<number> {
+  draftRequest ??= findOrCreateDraft().finally(() => {
+    draftRequest = null
+  })
+  return draftRequest
+}
+
+async function findOrCreateDraft(): Promise<number> {
   const page = await questionSetsApi.list(DEFAULT_QUIZ_TITLE)
   for (const set of page.items) {
     if (set.id == null || set.title !== DEFAULT_QUIZ_TITLE) continue
@@ -377,6 +390,9 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
   const [title, setTitle] = useState(quiz.title)
   const [titleError, setTitleError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const coverTone = useCoverTone(setId)
+  const coverStyle = quizToneStyles[coverTone]
+  const [coverOpen, setCoverOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(
     () => arrival?.selectId ?? quiz?.questions[0]?.id ?? null,
   )
@@ -612,6 +628,27 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
                 </Badge>
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCoverOpen(true)}
+                  aria-label="Cambiar icono del cuestionario"
+                  className={cn(
+                    'relative grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-gradient-to-br transition-transform hover:scale-105 md:h-14 md:w-14',
+                    coverStyle.cover,
+                  )}
+                >
+                  <Icon
+                    name={coverStyle.icon}
+                    filled
+                    className="text-[26px] md:text-[30px]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1.5 -bottom-1.5 grid h-6 w-6 place-items-center rounded-full bg-primary text-on-primary shadow-sm"
+                  >
+                    <Icon name="edit" className="text-[14px]" />
+                  </span>
+                </button>
                 <label htmlFor="quiz-title" className="sr-only">
                   Título del cuestionario
                 </label>
@@ -903,6 +940,17 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
         {liveMessage}
       </p>
       <Toast message={toast} />
+
+      <CoverPicker
+        open={coverOpen}
+        value={coverTone}
+        onChange={(tone) => {
+          setCoverTone(setId, tone)
+          setCoverOpen(false)
+          showToast('Icono actualizado.')
+        }}
+        onClose={() => setCoverOpen(false)}
+      />
 
       <ConfirmDialog
         open={pendingDelete !== null}
