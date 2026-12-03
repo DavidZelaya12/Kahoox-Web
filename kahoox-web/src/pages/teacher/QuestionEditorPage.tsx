@@ -5,29 +5,39 @@ import {
   type DragEvent,
   type FormEvent,
 } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import type { KeyedMutator } from 'swr'
 import { AnswerShapeIcon } from '../../components/game/AnswerShapeIcon'
 import { AnswerTile } from '../../components/game/AnswerTile'
 import { answerStyles } from '../../components/game/answerStyles'
+import { EditorStatus } from '../../components/quiz/EditorStatus'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
 import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
-import { buttonStyles } from '../../components/ui/buttonStyles'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Icon } from '../../components/ui/Icon'
 import { Modal } from '../../components/ui/Modal'
 import {
   createEmptyQuestion,
   getFilledOptions,
-  getQuiz,
   MIN_ANSWERS,
   PROMPT_MAX_LENGTH,
-  saveQuiz,
   TIME_LIMIT_OPTIONS,
 } from '../../data/quizStore'
-import type { AnswerColor, Question } from '../../data/types'
+import type { AnswerColor, Question, Quiz } from '../../data/types'
+import { ApiError } from '../../lib/api/http'
+import { describeQuestionSetError } from '../../lib/api/questionSetErrors'
+import { questionSetsApi } from '../../lib/api/questionSets'
+import {
+  MIN_PROMPT_LENGTH,
+  parseApiId,
+  toQuestionIn,
+  toQuiz,
+} from '../../lib/api/quizMapping'
+import type { QuestionSetDetailOut } from '../../lib/api/types'
+import { useQuestionSet } from '../../lib/api/useQuestionSets'
 import { cn } from '../../lib/cn'
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -36,12 +46,14 @@ import {
 } from '../../lib/image'
 
 const ANSWER_MAX_LENGTH = 75
+// El API todavía no guarda imágenes: la subida queda oculta hasta entonces.
+const IMAGE_UPLOAD_ENABLED = false
 
 type Errors = {
   prompt?: string
   answers?: string
   image?: string
-  storage?: string
+  server?: string
 }
 
 const answerFieldStyles: Record<AnswerColor, string> = {
@@ -62,29 +74,68 @@ const shapeNames = {
 
 export function QuestionEditorRoute() {
   const { quizId = '', questionId = 'nueva' } = useParams()
+  const setId = parseApiId(quizId)
+  const { data, error, mutate } = useQuestionSet(setId)
+
+  if (setId === null || (error instanceof ApiError && error.status === 404)) {
+    return (
+      <EditorStatus
+        kind="not-found"
+        title="No encontramos este cuestionario"
+        description="Puede que se haya eliminado o que el enlace no sea correcto."
+        backTo="/docente"
+        backLabel="Volver a mis cuestionarios"
+      />
+    )
+  }
+  if (!data && error) {
+    return (
+      <EditorStatus
+        kind="error"
+        title="No pudimos cargar la pregunta"
+        description="Revisa tu conexión e inténtalo de nuevo."
+        backTo={`/docente/cuestionarios/${setId}`}
+        backLabel="Volver al cuestionario"
+        onRetry={() => void mutate()}
+      />
+    )
+  }
+  if (!data) {
+    return <EditorStatus kind="loading" label="Cargando pregunta…" />
+  }
+
   return (
     <QuestionEditorPage
-      key={`${quizId}/${questionId}`}
-      quizId={quizId}
+      key={`${setId}/${questionId}`}
+      setId={setId}
+      quiz={toQuiz(data)}
       questionId={questionId}
+      mutate={mutate}
     />
   )
 }
 
-function QuestionEditorPage({
-  quizId,
-  questionId,
-}: {
-  quizId: string
+type QuestionEditorPageProps = {
+  setId: number
+  quiz: Quiz
   questionId: string
-}) {
+  mutate: KeyedMutator<QuestionSetDetailOut>
+}
+
+function QuestionEditorPage({
+  setId,
+  quiz,
+  questionId,
+  mutate,
+}: QuestionEditorPageProps) {
   const navigate = useNavigate()
-  const [quiz] = useState(() => getQuiz(quizId))
+  const [saving, setSaving] = useState(false)
   const isNew = questionId === 'nueva'
-  const existingIndex =
-    quiz?.questions.findIndex((item) => item.id === questionId) ?? -1
+  const existingIndex = quiz.questions.findIndex(
+    (item) => item.id === questionId,
+  )
   const [original] = useState<Question | undefined>(() =>
-    isNew ? createEmptyQuestion() : quiz?.questions[existingIndex],
+    isNew ? createEmptyQuestion() : quiz.questions[existingIndex],
   )
   const [question, setQuestion] = useState<Question | undefined>(original)
   const [errors, setErrors] = useState<Errors>({})
@@ -95,38 +146,21 @@ function QuestionEditorPage({
   const promptRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const editorHref = `/docente/cuestionarios/${quizId}`
+  const editorHref = `/docente/cuestionarios/${setId}`
 
-  if (!quiz || !question || !original) {
+  if (!question || !original) {
     return (
-      <div className="flex min-h-svh flex-col bg-surface">
-        <TeacherHeader active="cuestionarios" />
-        <main className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0">
-          <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
-            <Icon name="search_off" className="text-[40px] text-ink-primary" />
-            <h1 className="font-display text-headline-sm text-on-surface">
-              No encontramos esta pregunta
-            </h1>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Puede que se haya eliminado del cuestionario.
-            </p>
-            <Link
-              to={quiz ? editorHref : '/docente'}
-              className={buttonStyles({ size: 'md', className: 'mt-2 gap-2' })}
-            >
-              <Icon name="arrow_back" className="text-[20px]" />
-              {quiz ? 'Volver al cuestionario' : 'Volver a mis cuestionarios'}
-            </Link>
-          </div>
-        </main>
-        <TeacherFooter />
-        <TeacherBottomNav active="cuestionarios" />
-      </div>
+      <EditorStatus
+        kind="not-found"
+        title="No encontramos esta pregunta"
+        description="Puede que se haya eliminado del cuestionario."
+        backTo={editorHref}
+        backLabel="Volver al cuestionario"
+      />
     )
   }
 
   const current = question
-  const currentQuiz = quiz
   const number = isNew ? quiz.questions.length + 1 : existingIndex + 1
   const isDirty = JSON.stringify(current) !== JSON.stringify(original)
   const filledOptions = getFilledOptions(current)
@@ -193,6 +227,8 @@ function QuestionEditorPage({
 
     if (!current.prompt.trim()) {
       next.prompt = 'Escribe el enunciado de la pregunta.'
+    } else if (current.prompt.trim().length < MIN_PROMPT_LENGTH) {
+      next.prompt = `El enunciado debe tener al menos ${MIN_PROMPT_LENGTH} caracteres.`
     }
 
     if (filledOptions.length < MIN_ANSWERS) {
@@ -206,8 +242,9 @@ function QuestionEditorPage({
     return next
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (saving) return
     const next = validate()
     setErrors(next)
 
@@ -222,36 +259,27 @@ function QuestionEditorPage({
       return
     }
 
-    const cleaned: Question = {
-      ...current,
-      prompt: current.prompt.trim(),
-      options: current.options.map((option) => ({
-        ...option,
-        text: option.text.trim(),
-      })),
-    }
-    const questions = isNew
-      ? [...currentQuiz.questions, cleaned]
-      : currentQuiz.questions.map((item) =>
-          item.id === cleaned.id ? cleaned : item,
-        )
-
+    setSaving(true)
     try {
-      saveQuiz({ ...currentQuiz, questions })
-    } catch {
-      setErrors({
-        storage:
-          'No hay espacio para guardar la imagen en esta demo. Quita la imagen o usa una más ligera.',
+      const payload = toQuestionIn(current)
+      const saved = isNew
+        ? await questionSetsApi.addQuestion(setId, payload)
+        : await questionSetsApi.updateQuestion(
+            setId,
+            Number(current.id),
+            payload,
+          )
+      await mutate()
+      navigate(editorHref, {
+        state: {
+          toast: isNew ? 'Pregunta añadida.' : 'Pregunta guardada.',
+          selectId: String(saved.id),
+        },
       })
-      return
+    } catch (error) {
+      setErrors({ server: describeQuestionSetError(error) })
+      setSaving(false)
     }
-
-    navigate(editorHref, {
-      state: {
-        toast: isNew ? 'Pregunta añadida.' : 'Pregunta guardada.',
-        selectId: cleaned.id,
-      },
-    })
   }
 
   function handleBack() {
@@ -307,21 +335,29 @@ function QuestionEditorPage({
               <Button
                 type="submit"
                 size="md"
+                disabled={saving}
+                aria-busy={saving}
                 className="hidden min-h-14 gap-2 px-8 md:inline-flex"
               >
-                <Icon name="save" className="text-[20px]" />
-                Guardar pregunta
+                <Icon
+                  name={saving ? 'progress_activity' : 'save'}
+                  className={cn(
+                    'text-[20px]',
+                    saving && 'animate-spin motion-reduce:animate-none',
+                  )}
+                />
+                {saving ? 'Guardando…' : 'Guardar pregunta'}
               </Button>
             </div>
           </div>
 
-          {errors.storage ? (
+          {errors.server ? (
             <p
               role="alert"
               className="flex items-start gap-2 rounded-lg bg-error-container px-4 py-3 font-display text-label-md text-on-error-container"
             >
               <Icon name="error" className="text-[20px]" />
-              {errors.storage}
+              {errors.server}
             </p>
           ) : null}
 
@@ -376,102 +412,109 @@ function QuestionEditorPage({
                 </p>
               ) : null}
             </section>
-            <section className="flex flex-col lg:col-span-4 lg:col-start-9 lg:row-start-1 gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-label-lg text-on-surface">
-                  Imagen de la pregunta
-                </h2>
-                <Badge>Opcional</Badge>
-              </div>
-
-              {current.imageUrl ? (
-                <div className="flex flex-col gap-3">
-                  <img
-                    src={current.imageUrl}
-                    alt="Vista previa de la imagen de la pregunta"
-                    className="max-h-56 w-full rounded-lg bg-surface-container-low object-contain"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant="neutral"
-                      size="md"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="gap-2 px-3"
-                    >
-                      <Icon name="sync" className="text-[20px]" />
-                      Cambiar
-                    </Button>
-                    <Button
-                      variant="danger"
-                      size="md"
-                      onClick={() => patch({ imageUrl: undefined })}
-                      className="gap-2 px-3"
-                    >
-                      <Icon name="delete" className="text-[20px]" />
-                      Quitar
-                    </Button>
-                  </div>
+            {IMAGE_UPLOAD_ENABLED ? (
+              <section className="flex flex-col lg:col-span-4 lg:col-start-9 lg:row-start-1 gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-label-lg text-on-surface">
+                    Imagen de la pregunta
+                  </h2>
+                  <Badge>Opcional</Badge>
                 </div>
-              ) : (
-                <label
-                  htmlFor="question-image"
-                  onDragOver={(event) => {
-                    event.preventDefault()
-                    setDragOver(true)
-                  }}
-                  onDragLeave={() => setDragOver(false)}
-                  onDrop={handleDrop}
-                  className={cn(
-                    'flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:outline-3 focus-within:outline-primary-container md:min-h-52',
-                    dragOver
-                      ? 'border-ink-primary bg-primary-fixed/50'
-                      : 'border-outline-variant bg-surface-container-low hover:bg-surface-container',
-                  )}
-                >
-                  <span className="grid h-14 w-14 place-items-center rounded-full bg-primary-fixed text-on-primary-fixed">
-                    <Icon
-                      name={
-                        processingImage
-                          ? 'progress_activity'
-                          : 'add_photo_alternate'
-                      }
-                      className={cn(
-                        'text-[26px]',
-                        processingImage &&
-                          'animate-spin motion-reduce:animate-none',
-                      )}
+
+                {current.imageUrl ? (
+                  <div className="flex flex-col gap-3">
+                    <img
+                      src={current.imageUrl}
+                      alt="Vista previa de la imagen de la pregunta"
+                      className="max-h-56 w-full rounded-lg bg-surface-container-low object-contain"
                     />
-                  </span>
-                  <span className="font-display text-label-lg text-ink-primary">
-                    {processingImage ? 'Procesando…' : 'Subir imagen'}
-                  </span>
-                  <span className="font-body text-body-sm text-on-surface-variant">
-                    Arrastra o toca para elegir · PNG, JPG o GIF hasta 5 MB
-                  </span>
-                </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="neutral"
+                        size="md"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="gap-2 px-3"
+                      >
+                        <Icon name="sync" className="text-[20px]" />
+                        Cambiar
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="md"
+                        onClick={() => patch({ imageUrl: undefined })}
+                        className="gap-2 px-3"
+                      >
+                        <Icon name="delete" className="text-[20px]" />
+                        Quitar
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="question-image"
+                    onDragOver={(event) => {
+                      event.preventDefault()
+                      setDragOver(true)
+                    }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={handleDrop}
+                    className={cn(
+                      'flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:outline-3 focus-within:outline-primary-container md:min-h-52',
+                      dragOver
+                        ? 'border-ink-primary bg-primary-fixed/50'
+                        : 'border-outline-variant bg-surface-container-low hover:bg-surface-container',
+                    )}
+                  >
+                    <span className="grid h-14 w-14 place-items-center rounded-full bg-primary-fixed text-on-primary-fixed">
+                      <Icon
+                        name={
+                          processingImage
+                            ? 'progress_activity'
+                            : 'add_photo_alternate'
+                        }
+                        className={cn(
+                          'text-[26px]',
+                          processingImage &&
+                            'animate-spin motion-reduce:animate-none',
+                        )}
+                      />
+                    </span>
+                    <span className="font-display text-label-lg text-ink-primary">
+                      {processingImage ? 'Procesando…' : 'Subir imagen'}
+                    </span>
+                    <span className="font-body text-body-sm text-on-surface-variant">
+                      Arrastra o toca para elegir · PNG, JPG o GIF hasta 5 MB
+                    </span>
+                  </label>
+                )}
+                <input
+                  ref={fileInputRef}
+                  id="question-image"
+                  type="file"
+                  accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                  className="sr-only"
+                  onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                    void handleFile(event.target.files?.[0])
+                    event.target.value = ''
+                  }}
+                />
+                {errors.image ? (
+                  <p
+                    role="alert"
+                    className="flex items-center gap-1 font-body text-body-sm text-ink-error"
+                  >
+                    <Icon name="error" className="text-[16px]" />
+                    {errors.image}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
+            <section
+              className={cn(
+                'flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:p-6 lg:col-span-4 lg:col-start-9',
+                IMAGE_UPLOAD_ENABLED ? 'lg:row-start-2' : 'lg:row-start-1',
               )}
-              <input
-                ref={fileInputRef}
-                id="question-image"
-                type="file"
-                accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                className="sr-only"
-                onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                  void handleFile(event.target.files?.[0])
-                  event.target.value = ''
-                }}
-              />
-              {errors.image ? (
-                <p
-                  role="alert"
-                  className="flex items-center gap-1 font-body text-body-sm text-ink-error"
-                >
-                  <Icon name="error" className="text-[16px]" />
-                  {errors.image}
-                </p>
-              ) : null}
-            </section>
-            <section className="flex flex-col lg:col-span-4 lg:col-start-9 lg:row-start-2 gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:p-6">
+            >
               <h2
                 id="time-heading"
                 className="flex items-center gap-2 font-display text-label-lg text-on-surface"
@@ -608,10 +651,18 @@ function QuestionEditorPage({
           <Button
             type="submit"
             fullWidth
+            disabled={saving}
+            aria-busy={saving}
             className="gap-2 md:hidden"
           >
-            <Icon name="save" className="text-[20px]" />
-            Guardar pregunta
+            <Icon
+              name={saving ? 'progress_activity' : 'save'}
+              className={cn(
+                'text-[20px]',
+                saving && 'animate-spin motion-reduce:animate-none',
+              )}
+            />
+            {saving ? 'Guardando…' : 'Guardar pregunta'}
           </Button>
         </form>
       </main>

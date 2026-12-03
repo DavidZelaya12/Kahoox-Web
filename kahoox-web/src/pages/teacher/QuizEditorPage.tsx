@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import type { KeyedMutator } from 'swr'
 import { AnswerTile } from '../../components/game/AnswerTile'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
@@ -9,16 +10,24 @@ import { buttonStyles } from '../../components/ui/buttonStyles'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
+import { EditorStatus } from '../../components/quiz/EditorStatus'
 import {
-  createDraftQuiz,
-  duplicateQuestion,
   getFilledOptions,
   getQuestionIssue,
-  getQuiz,
   MIN_QUESTIONS_TO_PUBLISH,
-  saveQuiz,
 } from '../../data/quizStore'
-import type { Question, Quiz } from '../../data/types'
+import type { Question } from '../../data/types'
+import { ApiError } from '../../lib/api/http'
+import { describeQuestionSetError } from '../../lib/api/questionSetErrors'
+import { questionSetsApi } from '../../lib/api/questionSets'
+import {
+  DEFAULT_QUIZ_TITLE,
+  MIN_QUIZ_TITLE_LENGTH,
+  parseApiId,
+  toQuiz,
+} from '../../lib/api/quizMapping'
+import type { QuestionSetDetailOut } from '../../lib/api/types'
+import { useQuestionSet } from '../../lib/api/useQuestionSets'
 import { cn } from '../../lib/cn'
 
 const TOAST_DURATION_MS = 2600
@@ -265,14 +274,89 @@ function QuestionRow({
   )
 }
 
+// Reutiliza un borrador vacío con el título por defecto antes de crear otro.
+async function createOrReuseDraft(): Promise<number> {
+  const page = await questionSetsApi.list(DEFAULT_QUIZ_TITLE)
+  for (const set of page.items) {
+    if (set.id == null || set.title !== DEFAULT_QUIZ_TITLE) continue
+    const detail = await questionSetsApi.get(set.id)
+    if (detail.questions.length === 0) return set.id
+  }
+  const created = await questionSetsApi.create({ title: DEFAULT_QUIZ_TITLE })
+  return created.id!
+}
+
 export function NewQuizRedirect() {
-  const [quizId] = useState(() => createDraftQuiz().id)
-  return <Navigate to={`/docente/cuestionarios/${quizId}`} replace />
+  const [quizId, setQuizId] = useState<number | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    createOrReuseDraft()
+      .then((id) => !cancelled && setQuizId(id))
+      .catch(() => !cancelled && setFailed(true))
+    return () => {
+      cancelled = true
+    }
+  }, [attempt])
+
+  if (quizId !== null) {
+    return <Navigate to={`/docente/cuestionarios/${quizId}`} replace />
+  }
+  if (failed) {
+    return (
+      <EditorStatus
+        kind="error"
+        title="No pudimos crear el cuestionario"
+        description="Revisa tu conexión e inténtalo de nuevo."
+        backTo="/docente"
+        backLabel="Volver a mis cuestionarios"
+        onRetry={() => {
+          setFailed(false)
+          setAttempt((value) => value + 1)
+        }}
+      />
+    )
+  }
+  return <EditorStatus kind="loading" label="Creando cuestionario…" />
 }
 
 export function QuizEditorRoute() {
   const { quizId = '' } = useParams()
-  return <QuizEditorPage key={quizId} quizId={quizId} />
+  const setId = parseApiId(quizId)
+  const { data, error, mutate } = useQuestionSet(setId)
+
+  if (setId === null || (error instanceof ApiError && error.status === 404)) {
+    return (
+      <EditorStatus
+        kind="not-found"
+        title="No encontramos este cuestionario"
+        description="Puede que se haya eliminado o que el enlace no sea correcto."
+        backTo="/docente"
+        backLabel="Volver a mis cuestionarios"
+      />
+    )
+  }
+  if (!data && error) {
+    return (
+      <EditorStatus
+        kind="error"
+        title="No pudimos cargar el cuestionario"
+        description="Revisa tu conexión e inténtalo de nuevo."
+        backTo="/docente"
+        backLabel="Volver a mis cuestionarios"
+        onRetry={() => void mutate()}
+      />
+    )
+  }
+  if (!data) {
+    return <EditorStatus kind="loading" label="Cargando cuestionario…" />
+  }
+
+  return (
+    <QuizEditorPage key={setId} setId={setId} detail={data} mutate={mutate} />
+  )
 }
 
 type EditorLocationState = {
@@ -280,10 +364,19 @@ type EditorLocationState = {
   selectId?: string
 } | null
 
-function QuizEditorPage({ quizId }: { quizId: string }) {
+type QuizEditorPageProps = {
+  setId: number
+  detail: QuestionSetDetailOut
+  mutate: KeyedMutator<QuestionSetDetailOut>
+}
+
+function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
   const location = useLocation()
   const arrival = location.state as EditorLocationState
-  const [quiz, setQuiz] = useState<Quiz | undefined>(() => getQuiz(quizId))
+  const quiz = useMemo(() => toQuiz(detail), [detail])
+  const [title, setTitle] = useState(quiz.title)
+  const [titleError, setTitleError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(
     () => arrival?.selectId ?? quiz?.questions[0]?.id ?? null,
   )
@@ -292,7 +385,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
   )
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Question | null>(null)
-  const [publishError, setPublishError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(
     () => arrival?.toast ?? null,
   )
@@ -320,34 +413,6 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
     focusAfterMove.current = null
   })
 
-  if (!quiz) {
-    return (
-      <div className="flex min-h-svh flex-col bg-surface">
-        <TeacherHeader active="cuestionarios" />
-        <main className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0">
-          <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
-            <Icon name="search_off" className="text-[40px] text-ink-primary" />
-            <h1 className="font-display text-headline-sm text-on-surface">
-              No encontramos este cuestionario
-            </h1>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Puede que se haya eliminado o que el enlace no sea correcto.
-            </p>
-            <Link
-              to="/docente"
-              className={buttonStyles({ size: 'md', className: 'mt-2 gap-2' })}
-            >
-              <Icon name="arrow_back" className="text-[20px]" />
-              Volver a mis cuestionarios
-            </Link>
-          </div>
-        </main>
-        <TeacherFooter />
-        <TeacherBottomNav active="cuestionarios" />
-      </div>
-    )
-  }
-
   const current = quiz
   const questions = current.questions
   const count = questions.length
@@ -369,46 +434,110 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
     )
   }
 
-  function update(next: Quiz) {
-    setQuiz(saveQuiz(next))
-    setPublishError(null)
+  // Ejecuta una operación del API y vuelve a cargar el cuestionario.
+  async function run(action: () => Promise<string | void>): Promise<boolean> {
+    if (pending) return false
+    setPending(true)
+    setActionError(null)
+    try {
+      const message = await action()
+      await mutate()
+      if (message) showToast(message)
+      return true
+    } catch (error) {
+      setActionError(describeQuestionSetError(error))
+      void mutate()
+      return false
+    } finally {
+      setPending(false)
+    }
+  }
+
+  function validateTitle(value: string): string | null {
+    const trimmed = value.trim()
+    if (trimmed && trimmed.length < MIN_QUIZ_TITLE_LENGTH) {
+      return `El título debe tener al menos ${MIN_QUIZ_TITLE_LENGTH} caracteres.`
+    }
+    return null
+  }
+
+  async function saveTitle() {
+    const trimmed = title.trim()
+    if (trimmed === current.title) return
+    const error = validateTitle(trimmed)
+    setTitleError(error)
+    if (error) return
+    const saved = await run(async () => {
+      await questionSetsApi.update(setId, {
+        title: trimmed || DEFAULT_QUIZ_TITLE,
+      })
+    })
+    if (saved) setTitle(trimmed)
   }
 
   function moveQuestion(from: number, to: number) {
-    if (from === to || to < 0 || to >= count) return
+    if (pending || from === to || to < 0 || to >= count) return
     const reordered = [...questions]
     const [moved] = reordered.splice(from, 1)
     reordered.splice(to, 0, moved)
-    update({ ...current, questions: reordered })
+    const ids = reordered.map((item) => Number(item.id))
+    const byId = new Map(detail.questions.map((item) => [item.id, item]))
+    void mutate(
+      {
+        ...detail,
+        questions: ids.map((id, idx) => ({ ...byId.get(id)!, idx })),
+      },
+      { revalidate: false },
+    )
+    void run(async () => {
+      await questionSetsApi.reorderQuestions(setId, ids)
+    })
     setLiveMessage(`Pregunta movida a la posición ${to + 1} de ${count}.`)
     return moved.id
   }
 
   function handleDuplicate(index: number) {
-    const copy = duplicateQuestion(questions[index])
-    const next = [...questions]
-    next.splice(index + 1, 0, copy)
-    update({ ...current, questions: next })
-    setSelectedId(copy.id)
-    setExpandedId(copy.id)
-    showToast(`Pregunta ${index + 1} duplicada.`)
+    void run(async () => {
+      const copy = await questionSetsApi.duplicateQuestion(
+        setId,
+        Number(questions[index].id),
+      )
+      // El API añade la copia al final: se coloca justo debajo del original.
+      const ids = questions.map((item) => Number(item.id))
+      ids.splice(index + 1, 0, copy.id)
+      await questionSetsApi.reorderQuestions(setId, ids)
+      setSelectedId(String(copy.id))
+      setExpandedId(String(copy.id))
+      return `Pregunta ${index + 1} duplicada.`
+    })
   }
 
   function confirmDelete() {
     if (!pendingDelete) return
-    const index = questions.findIndex((item) => item.id === pendingDelete.id)
-    const next = questions.filter((item) => item.id !== pendingDelete.id)
+    const target = pendingDelete
+    const index = questions.findIndex((item) => item.id === target.id)
+    const next = questions.filter((item) => item.id !== target.id)
     const fallback = next[Math.min(index, next.length - 1)]?.id ?? null
-    update({ ...current, questions: next })
-    if (selectedId === pendingDelete.id) setSelectedId(fallback)
-    if (expandedId === pendingDelete.id) setExpandedId(null)
     setPendingDelete(null)
-    showToast('Pregunta eliminada.')
+    void run(async () => {
+      await questionSetsApi.deleteQuestion(setId, Number(target.id))
+      if (selectedId === target.id) setSelectedId(fallback)
+      if (expandedId === target.id) setExpandedId(null)
+      if (isPublished && next.length < MIN_QUESTIONS_TO_PUBLISH) {
+        await questionSetsApi.unpublish(setId)
+        return 'Pregunta eliminada. El cuestionario volvió a borrador.'
+      }
+      return 'Pregunta eliminada.'
+    })
   }
 
   function handlePublish() {
-    if (!current.title.trim()) {
-      setPublishError('Ponle un título al cuestionario antes de publicarlo.')
+    if (!current.title.trim() || title.trim() !== current.title) {
+      setActionError(
+        current.title.trim()
+          ? 'Guarda el título antes de publicar.'
+          : 'Ponle un título al cuestionario antes de publicarlo.',
+      )
       titleInput.current?.focus()
       return
     }
@@ -416,7 +545,7 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
     const invalidIndex = questions.findIndex((item) => getQuestionIssue(item))
     if (invalidIndex >= 0) {
       const invalid = questions[invalidIndex]
-      setPublishError(
+      setActionError(
         `Pregunta ${invalidIndex + 1}: ${getQuestionIssue(invalid)}`,
       )
       setSelectedId(invalid.id)
@@ -424,8 +553,10 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
       return
     }
 
-    update({ ...current, status: 'published' })
-    showToast('¡Cuestionario publicado!')
+    void run(async () => {
+      await questionSetsApi.publish(setId)
+      return '¡Cuestionario publicado!'
+    })
   }
 
   const validation = isPublished
@@ -487,12 +618,23 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
                 <input
                   ref={titleInput}
                   id="quiz-title"
-                  value={current.title}
-                  onChange={(event) =>
-                    update({ ...current, title: event.target.value })
-                  }
-                  placeholder="Cuestionario sin título"
-                  maxLength={80}
+                  value={title}
+                  onChange={(event) => {
+                    setTitle(event.target.value)
+                    if (titleError) setTitleError(null)
+                  }}
+                  onBlur={() => void saveTitle()}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                    if (event.key === 'Escape') {
+                      setTitle(current.title)
+                      setTitleError(null)
+                    }
+                  }}
+                  placeholder={DEFAULT_QUIZ_TITLE}
+                  maxLength={150}
+                  aria-invalid={titleError ? true : undefined}
+                  aria-describedby={titleError ? 'quiz-title-error' : undefined}
                   className="-ml-2 min-w-0 flex-1 truncate rounded-lg bg-transparent px-2 py-1 font-display text-headline-lg-mobile text-on-surface transition-colors placeholder:text-outline focus:bg-surface-container-low md:text-headline-md lg:max-w-lg lg:flex-none lg:field-sizing-content"
                 />
                 <button
@@ -504,6 +646,16 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
                   <Icon name="edit" className="text-[20px]" />
                 </button>
               </div>
+              {titleError ? (
+                <p
+                  id="quiz-title-error"
+                  role="alert"
+                  className="flex items-center gap-1 font-body text-body-sm text-ink-error"
+                >
+                  <Icon name="error" className="text-[16px]" />
+                  {titleError}
+                </p>
+              ) : null}
             </div>
 
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
@@ -545,7 +697,8 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
               <button
                 type="button"
                 onClick={handlePublish}
-                disabled={!canPublish}
+                disabled={!canPublish || pending}
+                aria-busy={pending}
                 className={cn(
                   'inline-flex min-h-14 items-center justify-center gap-2 rounded-xl px-6 font-display text-label-lg transition-all',
                   canPublish
@@ -562,13 +715,13 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
             </div>
           </section>
 
-          {publishError ? (
+          {actionError ? (
             <p
               role="alert"
               className="flex items-start gap-2 rounded-lg bg-error-container px-4 py-3 font-display text-label-md text-on-error-container"
             >
               <Icon name="error" className="text-[20px]" />
-              {publishError}
+              {actionError}
             </p>
           ) : null}
 
@@ -729,7 +882,10 @@ function QuizEditorPage({ quizId }: { quizId: string }) {
                 </>
               ) : (
                 <div className="flex min-h-80 flex-col items-center justify-center gap-2 text-center">
-                  <Icon name="preview" className="text-[40px] text-ink-primary" />
+                  <Icon
+                    name="preview"
+                    className="text-[40px] text-ink-primary"
+                  />
                   <p className="font-display text-title-lg text-on-surface">
                     Selecciona una pregunta
                   </p>

@@ -6,6 +6,7 @@ import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { SessionHistoryList } from '../../components/history/SessionHistoryList'
 import { QuizCard } from '../../components/quiz/QuizCard'
 import { Button } from '../../components/ui/Button'
+import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
 import { loadHistory } from '../../data/historyStore'
@@ -13,6 +14,12 @@ import { mockRoom } from '../../data/mockData'
 import { resetLiveRoom } from '../../data/liveRoom'
 import { loadQuizzes } from '../../data/quizStore'
 import type { Quiz } from '../../data/types'
+import type { QuestionSetOut } from '../../lib/api/types'
+import { toQuiz } from '../../lib/api/quizMapping'
+import {
+  useQuestionSet,
+  useQuestionSetList,
+} from '../../lib/api/useQuestionSets'
 
 const LAUNCH_DELAY_MS = 700
 
@@ -24,9 +31,37 @@ function normalize(value: string) {
     .trim()
 }
 
+type ApiQuizCardProps = {
+  set: QuestionSetOut
+  launchingId: string | null
+  onLaunch: (quiz: Quiz) => void
+}
+
+// La lista del API no trae las preguntas: cada tarjeta carga el detalle
+// (también deja el editor en caché).
+function ApiQuizCard({ set, launchingId, onLaunch }: ApiQuizCardProps) {
+  const { data } = useQuestionSet(set.id)
+  const quiz = toQuiz(data ?? set)
+
+  return (
+    <QuizCard
+      quiz={quiz}
+      isLaunching={launchingId === quiz.id}
+      launchDisabled={launchingId !== null || !data}
+      onLaunch={onLaunch}
+    />
+  )
+}
+
 export function TeacherDashboardPage() {
   const navigate = useNavigate()
-  const [quizzes] = useState(loadQuizzes)
+  const {
+    data: page,
+    error: listError,
+    isLoading,
+    mutate: reloadList,
+  } = useQuestionSetList()
+  const [historyQuizzes] = useState(loadQuizzes)
   const [history] = useState(loadHistory)
   const [query, setQuery] = useState('')
   const [launchingQuiz, setLaunchingQuiz] = useState<Quiz | null>(null)
@@ -35,20 +70,22 @@ export function TeacherDashboardPage() {
 
   useEffect(() => () => window.clearTimeout(launchTimer.current), [])
 
-  const visibleQuizzes = useMemo(() => {
+  const sets = useMemo(() => page?.items ?? [], [page])
+
+  const visibleSets = useMemo(() => {
     const normalizedQuery = normalize(query)
 
-    if (!normalizedQuery) return quizzes
+    if (!normalizedQuery) return sets
 
-    return quizzes.filter(
-      (quiz) =>
-        normalize(quiz.title).includes(normalizedQuery) ||
-        normalize(quiz.subject).includes(normalizedQuery),
+    return sets.filter((set) =>
+      normalize(toQuiz(set).title || 'Cuestionario sin título').includes(
+        normalizedQuery,
+      ),
     )
-  }, [query, quizzes])
+  }, [query, sets])
 
-  const publishedCount = quizzes.filter(
-    (quiz) => quiz.status === 'published',
+  const publishedCount = sets.filter(
+    (set) => toQuiz(set).status === 'published',
   ).length
 
   function handleLaunch(quiz: Quiz) {
@@ -130,7 +167,7 @@ export function TeacherDashboardPage() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar por título o materia…"
+                placeholder="Buscar por título…"
                 autoComplete="off"
                 className="h-12 w-full rounded-lg bg-surface-container-lowest pr-12 pl-12 font-body text-body-md text-on-surface shadow-sm placeholder:text-outline focus-visible:outline-primary-container md:rounded-xl [&::-webkit-search-cancel-button]:hidden"
               />
@@ -147,19 +184,76 @@ export function TeacherDashboardPage() {
             </div>
 
             <p role="status" className="sr-only">
-              {visibleQuizzes.length === 1
-                ? 'Se muestra 1 cuestionario'
-                : `Se muestran ${visibleQuizzes.length} cuestionarios`}
+              {isLoading
+                ? 'Cargando cuestionarios…'
+                : visibleSets.length === 1
+                  ? 'Se muestra 1 cuestionario'
+                  : `Se muestran ${visibleSets.length} cuestionarios`}
             </p>
 
-            {visibleQuizzes.length > 0 ? (
+            {isLoading ? (
               <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-                {visibleQuizzes.map((quiz) => (
-                  <QuizCard
-                    key={quiz.id}
-                    quiz={quiz}
-                    isLaunching={launchingQuiz?.id === quiz.id}
-                    launchDisabled={launchingQuiz !== null}
+                {[0, 1].map((item) => (
+                  <div
+                    key={item}
+                    aria-hidden="true"
+                    className="h-40 animate-pulse rounded-xl bg-surface-container-low motion-reduce:animate-none md:h-64"
+                  />
+                ))}
+              </div>
+            ) : listError && !page ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center gap-2 rounded-xl bg-error-container px-6 py-10 text-center text-on-error-container"
+              >
+                <Icon name="cloud_off" className="text-[40px]" />
+                <p className="font-display text-title-lg">
+                  No pudimos cargar tus cuestionarios
+                </p>
+                <p className="max-w-sm font-body text-body-sm">
+                  Revisa tu conexión e inténtalo de nuevo.
+                </p>
+                <Button
+                  variant="neutral"
+                  size="md"
+                  onClick={() => void reloadList()}
+                  className="mt-3 gap-2"
+                >
+                  <Icon name="refresh" className="text-[20px]" />
+                  Reintentar
+                </Button>
+              </div>
+            ) : sets.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-low px-6 py-10 text-center">
+                <Icon
+                  name="post_add"
+                  className="text-[40px] text-ink-primary"
+                />
+                <p className="font-display text-title-lg text-on-surface">
+                  Aún no tienes cuestionarios
+                </p>
+                <p className="max-w-sm font-body text-body-sm text-on-surface-variant">
+                  Crea el primero y añade al menos 10 preguntas para jugarlo en
+                  vivo.
+                </p>
+                <Link
+                  to="/docente/cuestionarios/nuevo"
+                  className={buttonStyles({
+                    size: 'md',
+                    className: 'mt-3 gap-2',
+                  })}
+                >
+                  <Icon name="add" className="text-[20px]" />
+                  Crear cuestionario
+                </Link>
+              </div>
+            ) : visibleSets.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+                {visibleSets.map((set) => (
+                  <ApiQuizCard
+                    key={set.id}
+                    set={set}
+                    launchingId={launchingQuiz?.id ?? null}
                     onLaunch={handleLaunch}
                   />
                 ))}
@@ -213,7 +307,7 @@ export function TeacherDashboardPage() {
               </Link>
             </div>
 
-            <SessionHistoryList sessions={history} quizzes={quizzes} />
+            <SessionHistoryList sessions={history} quizzes={historyQuizzes} />
           </section>
         </div>
       </main>

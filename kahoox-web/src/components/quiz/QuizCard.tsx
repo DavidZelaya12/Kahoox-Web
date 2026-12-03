@@ -48,23 +48,27 @@ export function QuizCard({
               >
                 <Icon name={style.icon} className="text-[22px]" />
               </span>
-              <span
-                className={cn(
-                  'rounded-full px-2 py-0.5 font-display text-label-sm md:rounded-lg md:bg-surface-container md:px-2 md:py-1 md:uppercase md:tracking-wider md:text-on-surface-variant',
-                  style.tile,
-                )}
-              >
-                {quiz.subject}
-              </span>
+              {quiz.subject ? (
+                <span
+                  className={cn(
+                    'rounded-full px-2 py-0.5 font-display text-label-sm md:rounded-lg md:bg-surface-container md:px-2 md:py-1 md:uppercase md:tracking-wider md:text-on-surface-variant',
+                    style.tile,
+                  )}
+                >
+                  {quiz.subject}
+                </span>
+              ) : null}
               {isDraft ? (
                 <Badge variant="amber" className="px-2 py-0.5">
                   Borrador
                 </Badge>
               ) : null}
             </div>
-            <span className="font-body text-body-sm text-on-surface-variant md:rounded-full md:bg-surface-container-low md:px-2 md:py-1 md:font-display md:text-label-sm">
-              {quiz.updatedLabel}
-            </span>
+            {quiz.updatedLabel ? (
+              <span className="font-body text-body-sm text-on-surface-variant md:rounded-full md:bg-surface-container-low md:px-2 md:py-1 md:font-display md:text-label-sm">
+                {quiz.updatedLabel}
+              </span>
+            ) : null}
           </div>
 
           <div className="min-w-0">
@@ -74,9 +78,11 @@ export function QuizCard({
             >
               {quiz.title || 'Cuestionario sin título'}
             </h3>
-            <p className="mt-0.5 truncate font-body text-body-sm text-on-surface-variant md:mt-1 md:line-clamp-2 md:whitespace-normal">
-              {quiz.description}
-            </p>
+            {quiz.description ? (
+              <p className="mt-0.5 truncate font-body text-body-sm text-on-surface-variant md:mt-1 md:line-clamp-2 md:whitespace-normal">
+                {quiz.description}
+              </p>
+            ) : null}
             {isDraft ? (
               <p
                 id={draftNoteId}

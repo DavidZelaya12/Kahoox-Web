@@ -92,3 +92,14 @@ export type QuestionIn = {
   time_limit_seconds?: number
   options: OptionIn[]
 }
+
+export type QuestionSetPage = {
+  items: QuestionSetOut[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export type QuestionOrderIn = {
+  question_ids: number[]
+}
