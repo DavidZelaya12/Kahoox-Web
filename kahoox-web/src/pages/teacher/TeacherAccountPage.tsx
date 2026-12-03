@@ -10,16 +10,14 @@ import { Icon } from '../../components/ui/Icon'
 import { PasswordStrength } from '../../components/ui/PasswordStrength'
 import { TextField } from '../../components/ui/TextField'
 import { Toast } from '../../components/ui/Toast'
-import type { UserOut } from '../../lib/api/types'
+import { authApi } from '../../lib/api/auth'
+import { ApiError } from '../../lib/api/http'
+import { translatePasswordError } from '../../lib/api/passwordErrors'
 import { useAuth } from '../../lib/auth/useAuth'
 import { cn } from '../../lib/cn'
 
 type Field =
-  | 'displayName'
-  | 'institution'
-  | 'currentPassword'
-  | 'newPassword'
-  | 'confirmPassword'
+  'displayName' | 'currentPassword' | 'newPassword' | 'confirmPassword'
 
 type FieldErrors = Partial<Record<Field, string>>
 
@@ -30,19 +28,10 @@ type Feedback = {
   message: string
 }
 
-type LocalProfile = {
-  userId: number | null
-  displayName: string
-  institution: string
-}
-
-const PROFILE_STORAGE_KEY = 'mockTeacherProfile'
-const SAVE_DELAY_MS = 600
 const TOAST_DURATION_MS = 2600
 
 const fieldIds: Record<Field, string> = {
   displayName: 'account-display-name',
-  institution: 'account-institution',
   currentPassword: 'account-current-password',
   newPassword: 'account-new-password',
   confirmPassword: 'account-confirm-password',
@@ -50,7 +39,6 @@ const fieldIds: Record<Field, string> = {
 
 const fieldOrder: Field[] = [
   'displayName',
-  'institution',
   'currentPassword',
   'newPassword',
   'confirmPassword',
@@ -72,30 +60,6 @@ const feedbackStyles: Record<
     container: 'bg-primary-fixed text-on-primary-fixed',
     icon: 'check_circle',
   },
-}
-
-function readStoredProfile(user: UserOut | null): LocalProfile {
-  const fallback: LocalProfile = {
-    userId: user?.id ?? null,
-    displayName: user?.display_name ?? '',
-    institution: '',
-  }
-
-  try {
-    const stored = sessionStorage.getItem(PROFILE_STORAGE_KEY)
-    if (!stored) return fallback
-
-    const parsed = JSON.parse(stored) as Partial<LocalProfile>
-    if (parsed.userId !== fallback.userId) return fallback
-
-    return {
-      userId: fallback.userId,
-      displayName: parsed.displayName || fallback.displayName,
-      institution: parsed.institution ?? fallback.institution,
-    }
-  } catch {
-    return fallback
-  }
 }
 
 function getInitials(name: string) {
@@ -133,12 +97,9 @@ function PasswordToggle({ visible, label, onToggle }: PasswordToggleProps) {
 
 export function TeacherAccountPage() {
   const navigate = useNavigate()
-  const { user, logout } = useAuth()
-  const [profile, setProfile] = useState<LocalProfile>(() =>
-    readStoredProfile(user),
-  )
-  const [displayName, setDisplayName] = useState(profile.displayName)
-  const [institution, setInstitution] = useState(profile.institution)
+  const { user, updateProfile, logout } = useAuth()
+  const savedName = user?.display_name ?? ''
+  const [displayName, setDisplayName] = useState(savedName)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -150,17 +111,10 @@ export function TeacherAccountPage() {
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [logoutOpen, setLogoutOpen] = useState(false)
-  const saveTimer = useRef<number | undefined>(undefined)
   const toastTimer = useRef<number | undefined>(undefined)
   const username = user?.username ?? ''
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(saveTimer.current)
-      window.clearTimeout(toastTimer.current)
-    },
-    [],
-  )
+  useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
   function updateField(
     field: Field,
@@ -189,12 +143,7 @@ export function TeacherAccountPage() {
     if (!trimmedName) {
       nextErrors.displayName = 'Escribe tu nombre para mostrar.'
     } else if (trimmedName.length < 10) {
-      nextErrors.displayName =
-        'El nombre debe tener al menos 10 caracteres.'
-    }
-
-    if (!institution.trim()) {
-      nextErrors.institution = 'Escribe el nombre de tu centro educativo.'
+      nextErrors.displayName = 'El nombre debe tener al menos 10 caracteres.'
     }
 
     const wantsPasswordChange = Boolean(
@@ -204,8 +153,6 @@ export function TeacherAccountPage() {
     if (wantsPasswordChange) {
       if (!currentPassword) {
         nextErrors.currentPassword = 'Escribe tu contraseña actual.'
-      } else if (currentPassword.length < 6) {
-        nextErrors.currentPassword = 'La contraseña actual no es correcta.'
       }
 
       if (newPassword.length < 8) {
@@ -226,7 +173,24 @@ export function TeacherAccountPage() {
     return nextErrors
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function showToast(message: string) {
+    setToast(message)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(
+      () => setToast(null),
+      TOAST_DURATION_MS,
+    )
+  }
+
+  function failWith(field: Field | null, message: string) {
+    if (field) {
+      setErrors({ [field]: message })
+      document.getElementById(fieldIds[field])?.focus()
+    }
+    setFeedback({ tone: 'error', message })
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
 
@@ -240,14 +204,8 @@ export function TeacherAccountPage() {
       return
     }
 
-    const updatedProfile: LocalProfile = {
-      userId: user?.id ?? null,
-      displayName: displayName.trim(),
-      institution: institution.trim(),
-    }
-    const profileChanged =
-      updatedProfile.displayName !== profile.displayName ||
-      updatedProfile.institution !== profile.institution
+    const trimmedName = displayName.trim()
+    const profileChanged = trimmedName !== savedName
     const passwordChanged = Boolean(newPassword)
 
     if (!profileChanged && !passwordChanged) {
@@ -257,19 +215,26 @@ export function TeacherAccountPage() {
 
     setSaving(true)
     setFeedback(null)
-    saveTimer.current = window.setTimeout(() => {
-      sessionStorage.setItem(
-        PROFILE_STORAGE_KEY,
-        JSON.stringify(updatedProfile),
-      )
-      setProfile(updatedProfile)
-      setDisplayName(updatedProfile.displayName)
-      setInstitution(updatedProfile.institution)
-      setCurrentPassword('')
-      setNewPassword('')
-      setConfirmPassword('')
-      setVisiblePasswords({})
-      setSaving(false)
+    let stage: 'profile' | 'password' = 'profile'
+
+    try {
+      if (profileChanged) {
+        const updated = await updateProfile({ display_name: trimmedName })
+        setDisplayName(updated.display_name)
+      }
+
+      stage = 'password'
+      if (passwordChanged) {
+        await authApi.changePassword({
+          current_password: currentPassword,
+          new_password: newPassword,
+        })
+        setCurrentPassword('')
+        setNewPassword('')
+        setConfirmPassword('')
+        setVisiblePasswords({})
+      }
+
       setFeedback({
         tone: 'success',
         message:
@@ -279,18 +244,44 @@ export function TeacherAccountPage() {
               ? 'Datos personales actualizados.'
               : 'Contraseña actualizada.',
       })
-      setToast('¡Cambios guardados con éxito!')
-      window.clearTimeout(toastTimer.current)
-      toastTimer.current = window.setTimeout(
-        () => setToast(null),
-        TOAST_DURATION_MS,
-      )
-    }, SAVE_DELAY_MS)
+      showToast('¡Cambios guardados con éxito!')
+    } catch (error) {
+      const prefix =
+        stage === 'password' && profileChanged
+          ? 'Tus datos personales se guardaron, pero la contraseña no. '
+          : ''
+
+      if (!(error instanceof ApiError)) {
+        failWith(
+          null,
+          `${prefix}No pudimos conectar con el servidor. Intenta de nuevo.`,
+        )
+      } else if (
+        stage === 'password' &&
+        error.status === 401 &&
+        /current password/i.test(error.message)
+      ) {
+        failWith(
+          'currentPassword',
+          `${prefix}La contraseña actual no es correcta.`,
+        )
+      } else if (error.status === 401) {
+        failWith(null, 'Tu sesión expiró. Vuelve a iniciar sesión.')
+      } else if (stage === 'password' && error.status === 422) {
+        failWith(
+          'newPassword',
+          `${prefix}${translatePasswordError(error.message)}`,
+        )
+      } else {
+        failWith(null, `${prefix}No se pudieron guardar los cambios.`)
+      }
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function handleLogout() {
     await logout()
-    sessionStorage.removeItem(PROFILE_STORAGE_KEY)
     sessionStorage.removeItem('mockTeacherRoom')
     navigate('/')
   }
@@ -319,7 +310,7 @@ export function TeacherAccountPage() {
                     aria-hidden="true"
                     className="grid h-20 w-20 place-items-center rounded-full bg-primary font-display text-headline-lg-mobile text-on-primary shadow-md md:rounded-xl md:text-headline-lg"
                   >
-                    {getInitials(profile.displayName)}
+                    {getInitials(savedName)}
                   </div>
                   <span
                     aria-hidden="true"
@@ -334,7 +325,7 @@ export function TeacherAccountPage() {
                     id="profile-name"
                     className="max-w-full truncate font-display text-headline-sm text-on-surface"
                   >
-                    {profile.displayName}
+                    {savedName}
                   </h2>
                   <p className="hidden max-w-full truncate font-body text-body-sm text-on-surface-variant md:block">
                     @{username}
@@ -426,28 +417,7 @@ export function TeacherAccountPage() {
                     }
                     containerClassName="opacity-80"
                   />
-                  <div className="md:col-span-2">
-                    <TextField
-                      id={fieldIds.institution}
-                      label="Centro educativo"
-                      name="institution"
-                      autoComplete="organization"
-                      value={institution}
-                      error={errors.institution}
-                      onChange={(event) =>
-                        updateField(
-                          'institution',
-                          event.target.value,
-                          setInstitution,
-                        )
-                      }
-                    />
-                  </div>
                 </div>
-                <p className="font-body text-body-sm text-on-surface-variant">
-                  El perfil y la contraseña se guardan localmente hasta que la
-                  API exponga los endpoints de actualización.
-                </p>
               </section>
 
               <section

@@ -22,6 +22,16 @@ export type RegisterIn = {
   password: string
 }
 
+export type UserUpdateIn = {
+  username?: string
+  display_name?: string
+}
+
+export type ChangePasswordIn = {
+  current_password: string
+  new_password: string
+}
+
 export type OkOut = {
   ok: boolean
 }
