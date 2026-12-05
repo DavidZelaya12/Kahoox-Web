@@ -38,14 +38,16 @@ function extractMessage(body: unknown, fallback: string): string {
 
 type RequestOptions = Omit<RequestInit, 'body'> & { body?: unknown }
 
-export async function apiRequest<T>(
+async function send(
   path: string,
-  { body, headers, ...init }: RequestOptions = {},
-): Promise<T> {
+  { body, headers, ...init }: RequestOptions,
+): Promise<Response> {
   const finalHeaders = new Headers(headers)
   finalHeaders.set('Accept', 'application/json')
 
-  if (body !== undefined) {
+  // FormData lleva su propio Content-Type con el boundary.
+  const isFormData = body instanceof FormData
+  if (body !== undefined && !isFormData) {
     finalHeaders.set('Content-Type', 'application/json')
   }
 
@@ -58,7 +60,8 @@ export async function apiRequest<T>(
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: finalHeaders,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body:
+      body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
   })
 
   if (!response.ok) {
@@ -75,6 +78,14 @@ export async function apiRequest<T>(
     )
   }
 
+  return response
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const response = await send(path, options)
   if (response.status === 204) return undefined as T
 
   const text = await response.text()

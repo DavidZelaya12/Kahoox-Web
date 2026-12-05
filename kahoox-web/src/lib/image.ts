@@ -1,9 +1,14 @@
-export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif']
+export const ACCEPTED_IMAGE_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+]
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const MAX_DIMENSION = 960
 
-// Reduce la imagen a JPEG para que quepa en sessionStorage junto al resto del mock.
+// Reduce la imagen a un JPEG de máx. 960 px antes de subirla al API.
 export function resizeImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
@@ -39,4 +44,13 @@ export function resizeImage(file: File): Promise<string> {
 
     image.src = url
   })
+}
+
+export function isLocalImage(url: string | undefined): url is string {
+  return Boolean(url?.startsWith('data:'))
+}
+
+export async function dataUrlToBlob(url: string): Promise<Blob> {
+  const response = await fetch(url)
+  return response.blob()
 }

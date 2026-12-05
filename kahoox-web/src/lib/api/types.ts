@@ -41,6 +41,8 @@ export type QuestionSetVisibility = 0 | 1 | 2
 export type QuestionSetOut = {
   id: number | null
   title: string
+  subject: string
+  description: string
   visibility: QuestionSetVisibility
   shuffle_questions: boolean
   shuffle_options: boolean
@@ -60,12 +62,15 @@ export type QuestionOut = {
   text: string
   question_type: number
   time_limit_seconds: number
+  image_url: string | null
   options: OptionOut[]
 }
 
 export type QuestionSetDetailOut = {
   id: number
   title: string
+  subject: string
+  description: string
   visibility: QuestionSetVisibility
   base_points: number
   questions: QuestionOut[]
@@ -73,6 +78,8 @@ export type QuestionSetDetailOut = {
 
 export type QuestionSetIn = {
   title: string
+  subject?: string
+  description?: string
   visibility?: QuestionSetVisibility
   shuffle_questions?: boolean
   shuffle_options?: boolean
@@ -129,6 +136,7 @@ export type GamePublicOut = {
 export type HostParticipantRow = {
   id: number
   nickname: string
+  avatar_color: string
   score: number
   streak: number
   rank: number
@@ -138,11 +146,14 @@ export type HostParticipantRow = {
 
 export type JoinIn = {
   nickname: string
+  /** `#rrggbb`; el API usa morado si no se envía. */
+  avatar_color?: string
 }
 
 export type JoinOut = {
   participant_id: number
   nickname: string
+  avatar_color: string
   token: string
   game_title: string
   question_count: number
@@ -159,4 +170,52 @@ export type GameStateOut = {
   streak: number
   rank: number
   participant_count: number
+}
+
+export type GameListRow = {
+  code: string
+  status: GameStatus
+  question_set_id: number
+  question_set_title: string
+  question_count: number
+  participant_count: number
+  /** Aciertos / respuestas, de 0 a 1. */
+  accuracy: number
+  started_at: string | null
+  finished_at: string | null
+}
+
+export type GamePage = {
+  items: GameListRow[]
+  total: number
+  page: number
+  page_size: number
+}
+
+export type OptionResultOut = {
+  option_id: number
+  label: string
+  count: number
+  is_correct: boolean
+}
+
+export type QuestionResultOut = {
+  question_id: number
+  text: string
+  total_answers: number
+  correct_count: number
+  accuracy: number
+  average_elapsed_ms: number
+  options: OptionResultOut[]
+}
+
+export type GameResultsOut = {
+  game_code: string
+  question_set_title: string
+  participant_count: number
+  question_count: number
+  total_answers: number
+  accuracy: number
+  leaderboard: HostParticipantRow[]
+  questions: QuestionResultOut[]
 }

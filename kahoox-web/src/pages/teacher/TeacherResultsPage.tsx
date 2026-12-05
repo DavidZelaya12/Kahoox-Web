@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { Podium } from '../../components/game/Podium'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
@@ -8,22 +7,15 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Icon } from '../../components/ui/Icon'
-import {
-  formatSessionDate,
-  getHistorySessionByPin,
-  saveHistorySession,
-} from '../../data/historyStore'
 import { useLiveRoom } from '../../data/liveRoom'
-import {
-  correctAnswers,
-  getQuestionAccuracy,
-  getTotalPlayers,
-} from '../../data/liveStats'
-import { mockFinalLeaderboard } from '../../data/mockData'
-import { getQuiz } from '../../data/quizStore'
+import { correctAnswers } from '../../data/liveStats'
+import { toQuestionAccuracy, toResultPlayer } from '../../lib/api/gameMapping'
+import { ApiError } from '../../lib/api/http'
+import { displayTitle } from '../../lib/api/quizMapping'
+import { useGameResults, useHistorySessions } from '../../lib/api/useGames'
 import { cn } from '../../lib/cn'
 import { downloadCsv } from '../../lib/downloadCsv'
-import { formatNumber } from '../../lib/format'
+import { formatNumber, pluralize } from '../../lib/format'
 
 function accuracyTone(value: number) {
   if (value >= 80) return { bar: 'bg-primary', text: 'text-on-surface' }
@@ -37,29 +29,68 @@ const exitLink = {
   label: 'Ver historial de sesiones',
 }
 
-function NoResults() {
+type ResultsStatusProps =
+  | { kind: 'loading' }
+  | {
+      kind: 'empty' | 'error'
+      title: string
+      description: string
+      onRetry?: () => void
+    }
+
+function ResultsStatus(props: ResultsStatusProps) {
   return (
     <div className="flex min-h-svh flex-col bg-surface">
       <TeacherHeader active="historial" />
-      <main
-        className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0"
-      >
-        <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
-          <Icon name="leaderboard" className="text-[40px] text-ink-primary" />
-          <h1 className="font-display text-headline-sm text-on-surface">
-            Todavía no hay resultados
-          </h1>
-          <p className="font-body text-body-sm text-on-surface-variant">
-            Los resultados aparecen cuando una partida termina.
-          </p>
-          <Link
-            to={exitLink.to}
-            className={buttonStyles({ size: 'md', className: 'mt-2 gap-2' })}
+      <main className="flex flex-1 items-center justify-center px-4 pt-16 pb-28 md:pb-0">
+        {props.kind === 'loading' ? (
+          <p
+            role="status"
+            className="flex items-center gap-2 font-display text-label-lg text-on-surface-variant"
           >
-            <Icon name={exitLink.icon} className="text-[20px]" />
-            {exitLink.label}
-          </Link>
-        </div>
+            <Icon
+              name="progress_activity"
+              className="animate-spin text-[24px] motion-reduce:animate-none"
+            />
+            Cargando resultados…
+          </p>
+        ) : (
+          <div
+            role={props.kind === 'error' ? 'alert' : undefined}
+            className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm"
+          >
+            <Icon
+              name={props.kind === 'error' ? 'cloud_off' : 'leaderboard'}
+              className="text-[40px] text-ink-primary"
+            />
+            <h1 className="font-display text-headline-sm text-on-surface">
+              {props.title}
+            </h1>
+            <p className="font-body text-body-sm text-on-surface-variant">
+              {props.description}
+            </p>
+            <div className="mt-2 flex flex-wrap justify-center gap-3">
+              {props.onRetry ? (
+                <Button
+                  variant="neutral"
+                  size="md"
+                  onClick={props.onRetry}
+                  className="gap-2"
+                >
+                  <Icon name="refresh" className="text-[20px]" />
+                  Reintentar
+                </Button>
+              ) : null}
+              <Link
+                to={exitLink.to}
+                className={buttonStyles({ size: 'md', className: 'gap-2' })}
+              >
+                <Icon name={exitLink.icon} className="text-[20px]" />
+                {exitLink.label}
+              </Link>
+            </div>
+          </div>
+        )}
       </main>
       <TeacherFooter />
       <TeacherBottomNav active="historial" />
@@ -70,51 +101,52 @@ function NoResults() {
 export function TeacherResultsPage() {
   const { pin = '' } = useParams()
   const room = useLiveRoom(pin)
-  const archived = getHistorySessionByPin(pin)
-  const isLiveRoom = !archived || room.phase === 'finished'
+  const liveInProgress =
+    room.phase === 'question' || room.phase === 'leaderboard'
+  const { data: results, error, mutate } = useGameResults(pin, !liveInProgress)
+  const { sessions } = useHistorySessions()
 
-  const quiz = isLiveRoom ? room.quiz : getQuiz(archived?.quizId ?? '')
-  const questions = quiz?.questions ?? []
-  const questionCount = questions.length
-  const playerCount = isLiveRoom
-    ? getTotalPlayers(room)
-    : (archived?.playerCount ?? 0)
-  const accuracy = getQuestionAccuracy(questions)
-  const average = accuracy.length
-    ? Math.round(
-        accuracy.reduce((sum, item) => sum + item.accuracy, 0) /
-          accuracy.length,
-      )
-    : 0
-  const hardest = [...accuracy].sort((a, b) => a.accuracy - b.accuracy)[0]
-  const easiest = [...accuracy].sort((a, b) => b.accuracy - a.accuracy)[0]
-  const leaderboard = mockFinalLeaderboard
-  const finishedLive = isLiveRoom && room.phase === 'finished'
-
-  useEffect(() => {
-    if (!finishedLive) return
-    saveHistorySession({
-      id: `session-live-${pin}`,
-      pin,
-      quizId: room.quiz.id,
-      quizTitle: room.quiz.title || 'Cuestionario sin título',
-      dateLabel: formatSessionDate(new Date()),
-      playerCount: getTotalPlayers(room),
-      accuracy: average,
-    })
-  }, [finishedLive, pin, room, average])
-
-  if (
-    isLiveRoom &&
-    (room.phase === 'question' || room.phase === 'leaderboard')
-  ) {
+  if (liveInProgress) {
     return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
   }
-  if (isLiveRoom && room.phase !== 'finished') return <NoResults />
-  if (!quiz) return <NoResults />
+  if (error instanceof ApiError && error.status === 404) {
+    return (
+      <ResultsStatus
+        kind="empty"
+        title="No encontramos esta sesión"
+        description="Puede que se haya eliminado o que el enlace no sea correcto."
+      />
+    )
+  }
+  if (!results && error) {
+    return (
+      <ResultsStatus
+        kind="error"
+        title="No pudimos cargar los resultados"
+        description="Revisa tu conexión e inténtalo de nuevo."
+        onRetry={() => void mutate()}
+      />
+    )
+  }
+  if (!results) return <ResultsStatus kind="loading" />
 
-  const title = quiz.title || 'Cuestionario sin título'
-  const dateLabel = archived?.dateLabel ?? 'Hoy'
+  const questionCount = results.question_count
+  const playerCount = results.participant_count
+  const leaderboard = results.leaderboard.map((row) =>
+    toResultPlayer(row, questionCount),
+  )
+  // Con empates el API repite el puesto: el podio usa el orden de la lista.
+  const podium = leaderboard
+    .slice(0, 3)
+    .map((player, index) => ({ ...player, rank: index + 1 }))
+  const accuracy = toQuestionAccuracy(results)
+  const average = Math.round(results.accuracy * 100)
+  const hasAnswers = results.total_answers > 0
+  const hardest = [...accuracy].sort((a, b) => a.accuracy - b.accuracy)[0]
+  const easiest = [...accuracy].sort((a, b) => b.accuracy - a.accuracy)[0]
+  const title =
+    displayTitle(results.question_set_title) || 'Cuestionario sin título'
+  const dateLabel = sessions?.find((session) => session.pin === pin)?.dateLabel
 
   function exportCsv() {
     downloadCsv(`resultados-${pin}.csv`, [
@@ -148,8 +180,9 @@ export function TeacherResultsPage() {
                   Sesión finalizada
                 </Badge>
                 <span className="font-display text-label-md text-on-primary-muted md:text-on-surface-variant">
-                  {dateLabel} · {questionCount} preguntas · {playerCount}{' '}
-                  estudiantes
+                  {dateLabel ? `${dateLabel} · ` : ''}
+                  {pluralize(questionCount, 'pregunta', 'preguntas')} ·{' '}
+                  {pluralize(playerCount, 'estudiante', 'estudiantes')}
                 </span>
               </div>
               <h1 className="font-display text-headline-lg-mobile md:text-display-lg">
@@ -191,8 +224,7 @@ export function TeacherResultsPage() {
                 to={exitLink.to}
                 className={buttonStyles({
                   size: 'md',
-                  className:
-                    'min-h-12 gap-2',
+                  className: 'min-h-12 gap-2',
                 })}
               >
                 <Icon name={exitLink.icon} className="text-[20px]" />
@@ -221,7 +253,13 @@ export function TeacherResultsPage() {
                 Top 3
               </Badge>
             </div>
-            <Podium players={leaderboard} questionCount={questionCount} />
+            {podium.length > 0 ? (
+              <Podium players={podium} questionCount={questionCount} />
+            ) : (
+              <p className="font-body text-body-md text-on-surface-variant">
+                Nadie se unió a esta partida.
+              </p>
+            )}
           </section>
 
           <div className="grid grid-cols-1 items-start gap-4 md:gap-8 lg:grid-cols-12">
@@ -240,9 +278,18 @@ export function TeacherResultsPage() {
                   />
                   Clasificación general
                 </h2>
-                <Badge>{playerCount} estudiantes</Badge>
+                <Badge>
+                  {pluralize(playerCount, 'estudiante', 'estudiantes')}
+                </Badge>
               </div>
 
+              {leaderboard.length <= 3 ? (
+                <p className="px-1 font-body text-body-sm text-on-surface-variant md:hidden">
+                  {leaderboard.length
+                    ? 'Todos los estudiantes están en el podio.'
+                    : 'Nadie se unió a esta partida.'}
+                </p>
+              ) : null}
               <ol className="flex flex-col gap-2 md:hidden">
                 {leaderboard.slice(3).map((player) => (
                   <li
@@ -273,10 +320,6 @@ export function TeacherResultsPage() {
                   </li>
                 ))}
               </ol>
-              <p className="px-1 font-body text-body-sm text-on-surface-variant md:hidden">
-                Mostrando los {leaderboard.length} primeros de {playerCount}{' '}
-                estudiantes.
-              </p>
 
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
@@ -350,10 +393,6 @@ export function TeacherResultsPage() {
                     ))}
                   </tbody>
                 </table>
-                <p className="px-4 pt-3 font-body text-body-sm text-on-surface-variant">
-                  Mostrando los {leaderboard.length} primeros de {playerCount}{' '}
-                  estudiantes.
-                </p>
               </div>
             </section>
 
@@ -420,7 +459,11 @@ export function TeacherResultsPage() {
                   )
                 })}
               </ol>
-              {hardest && easiest ? (
+              {!hasAnswers ? (
+                <p className="rounded-lg bg-surface-container-low px-4 py-3 font-body text-body-sm text-on-surface-variant">
+                  Esta partida no registró respuestas.
+                </p>
+              ) : hardest && easiest ? (
                 <p className="flex flex-wrap justify-between gap-2 rounded-lg bg-surface-container-low px-4 py-3 font-body text-body-sm text-on-surface-variant">
                   <span>
                     Pregunta más difícil:{' '}
@@ -445,8 +488,7 @@ export function TeacherResultsPage() {
               className={buttonStyles({
                 size: 'lg',
                 fullWidth: true,
-                className:
-                  'gap-2 md:w-auto md:px-10',
+                className: 'gap-2 md:w-auto md:px-10',
               })}
             >
               <Icon name={exitLink.icon} className="text-[22px]" />

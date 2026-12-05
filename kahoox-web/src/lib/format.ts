@@ -6,3 +6,8 @@ const numberFormat = new Intl.NumberFormat('es-ES', { useGrouping: 'always' })
 export function formatNumber(value: number) {
   return numberFormat.format(value)
 }
+
+/** "1 estudiante", "3 estudiantes". */
+export function pluralize(count: number, singular: string, plural: string) {
+  return `${count} ${count === 1 ? singular : plural}`
+}

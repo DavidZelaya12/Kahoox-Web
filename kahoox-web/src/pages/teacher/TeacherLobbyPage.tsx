@@ -16,7 +16,6 @@ import { gamesApi } from '../../lib/api/games'
 import { ApiError } from '../../lib/api/http'
 import { GAME_STATUS } from '../../lib/api/types'
 import { useGameInfo, useGameParticipants } from '../../lib/api/useGames'
-import { avatarColorFor } from '../../lib/avatar'
 import { cn } from '../../lib/cn'
 
 const TOAST_DURATION_MS = 2600
@@ -85,7 +84,7 @@ export function TeacherLobbyPage() {
   const players = (participants ?? []).map((participant) => ({
     id: participant.id,
     nickname: participant.nickname,
-    avatarColor: avatarColorFor(participant.id),
+    avatarColor: participant.avatar_color,
     isNew: initialIds ? !initialIds.has(participant.id) : false,
   }))
   const hiddenCount = Math.max(players.length - MOBILE_VISIBLE_PLAYERS, 0)

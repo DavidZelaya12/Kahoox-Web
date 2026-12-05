@@ -3,17 +3,17 @@ import { Link, useNavigate } from 'react-router-dom'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
 import { TeacherHeader } from '../../components/layout/TeacherHeader'
+import { HistoryStatus } from '../../components/history/HistoryStatus'
 import { SessionHistoryList } from '../../components/history/SessionHistoryList'
 import { QuizCard } from '../../components/quiz/QuizCard'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
-import { loadHistory } from '../../data/historyStore'
 import { resetLiveRoom } from '../../data/liveRoom'
-import { loadQuizzes } from '../../data/quizStore'
 import type { Quiz } from '../../data/types'
 import { gamesApi } from '../../lib/api/games'
+import { useHistorySessions } from '../../lib/api/useGames'
 import type { QuestionSetOut } from '../../lib/api/types'
 import { toQuiz } from '../../lib/api/quizMapping'
 import {
@@ -53,6 +53,8 @@ function ApiQuizCard({ set, launchingId, onLaunch }: ApiQuizCardProps) {
   )
 }
 
+const RECENT_SESSIONS = 4
+
 export function TeacherDashboardPage() {
   const navigate = useNavigate()
   const {
@@ -61,8 +63,12 @@ export function TeacherDashboardPage() {
     isLoading,
     mutate: reloadList,
   } = useQuestionSetList()
-  const [historyQuizzes] = useState(loadQuizzes)
-  const [history] = useState(loadHistory)
+  const {
+    sessions: history,
+    error: historyError,
+    mutate: reloadHistory,
+  } = useHistorySessions()
+  const recentHistory = history?.slice(0, RECENT_SESSIONS)
   const [query, setQuery] = useState('')
   const [launchingQuiz, setLaunchingQuiz] = useState<Quiz | null>(null)
   const [launchError, setLaunchError] = useState<string | null>(null)
@@ -305,9 +311,15 @@ export function TeacherDashboardPage() {
                   Historial de sesiones pasadas
                 </h2>
               </div>
-              <span className="hidden shrink-0 font-body text-body-sm text-on-surface-variant md:block">
-                Últimas {history.length} sesiones finalizadas
-              </span>
+              {recentHistory?.length ? (
+                <Link
+                  to="/docente/historial"
+                  className="hidden shrink-0 items-center gap-1 rounded-lg px-3 py-2 font-display text-label-md text-ink-primary transition-colors hover:bg-primary-fixed/40 md:inline-flex"
+                >
+                  Ver todo el historial
+                  <Icon name="arrow_forward" className="text-[18px]" />
+                </Link>
+              ) : null}
               <Link
                 to="/docente/historial"
                 className="shrink-0 rounded-lg px-2 py-2 font-display text-label-md text-ink-primary transition-colors hover:bg-primary-fixed/40 md:hidden"
@@ -316,7 +328,31 @@ export function TeacherDashboardPage() {
               </Link>
             </div>
 
-            <SessionHistoryList sessions={history} quizzes={historyQuizzes} />
+            {recentHistory ? (
+              recentHistory.length > 0 ? (
+                <SessionHistoryList sessions={recentHistory} />
+              ) : (
+                <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-low px-6 py-10 text-center">
+                  <Icon
+                    name="history"
+                    className="text-[40px] text-ink-primary"
+                  />
+                  <p className="font-display text-title-lg text-on-surface">
+                    Aún no tienes sesiones finalizadas
+                  </p>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Cuando termines una partida, la verás aquí.
+                  </p>
+                </div>
+              )
+            ) : historyError ? (
+              <HistoryStatus
+                kind="error"
+                onRetry={() => void reloadHistory()}
+              />
+            ) : (
+              <HistoryStatus kind="loading" />
+            )}
           </section>
         </div>
       </main>

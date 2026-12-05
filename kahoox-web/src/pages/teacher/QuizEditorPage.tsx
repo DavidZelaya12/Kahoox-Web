@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import type { KeyedMutator } from 'swr'
 import { AnswerTile } from '../../components/game/AnswerTile'
@@ -51,6 +58,52 @@ type QuestionRowProps = {
   onDragStart: () => void
   onDragEnd: () => void
   onDrop: () => void
+}
+
+type QuizDetailFieldProps = {
+  label: string
+  name: string
+  placeholder: string
+  maxLength: number
+  value: string
+  onChange: (value: string) => void
+  onCommit: () => void
+  onRevert: () => void
+}
+
+/** Campo opcional del cuestionario que se guarda al salir o con Enter. */
+function QuizDetailField({
+  label,
+  name,
+  placeholder,
+  maxLength,
+  value,
+  onChange,
+  onCommit,
+  onRevert,
+}: QuizDetailFieldProps) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className="font-display text-label-sm text-on-surface-variant">
+        {label}
+      </span>
+      <input
+        name={name}
+        value={value}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        onChange={(event: ChangeEvent<HTMLInputElement>) =>
+          onChange(event.target.value)
+        }
+        onBlur={onCommit}
+        onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+          if (event.key === 'Enter') event.currentTarget.blur()
+          if (event.key === 'Escape') onRevert()
+        }}
+        className="h-10 w-full min-w-0 rounded-lg bg-surface-container-low px-3 font-body text-body-md text-on-surface transition-colors placeholder:text-outline focus:bg-surface-container focus:outline-none"
+      />
+    </label>
+  )
 }
 
 function QuestionRow({
@@ -389,6 +442,10 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
   const quiz = useMemo(() => toQuiz(detail), [detail])
   const [title, setTitle] = useState(quiz.title)
   const [titleError, setTitleError] = useState<string | null>(null)
+  const [details, setDetails] = useState({
+    subject: quiz.subject,
+    description: quiz.description,
+  })
   const [pending, setPending] = useState(false)
   const coverKey = useCoverKey(setId)
   const cover = getCoverOption(coverKey)
@@ -489,6 +546,19 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
       })
     })
     if (saved) setTitle(trimmed)
+  }
+
+  async function saveDetail(field: 'subject' | 'description') {
+    const trimmed = details[field].trim()
+    if (trimmed === current[field]) {
+      setDetails((value) => ({ ...value, [field]: trimmed }))
+      return
+    }
+    const saved = await run(async () => {
+      await questionSetsApi.update(setId, { [field]: trimmed })
+      return field === 'subject' ? 'Materia guardada.' : 'Descripción guardada.'
+    })
+    if (saved) setDetails((value) => ({ ...value, [field]: trimmed }))
   }
 
   function moveQuestion(from: number, to: number) {
@@ -693,6 +763,42 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
                   {titleError}
                 </p>
               ) : null}
+              <div className="mt-2 grid gap-2 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:max-w-2xl">
+                <QuizDetailField
+                  label="Materia"
+                  name="subject"
+                  placeholder="Ej.: Biología"
+                  maxLength={80}
+                  value={details.subject}
+                  onChange={(subject) =>
+                    setDetails((value) => ({ ...value, subject }))
+                  }
+                  onCommit={() => void saveDetail('subject')}
+                  onRevert={() =>
+                    setDetails((value) => ({
+                      ...value,
+                      subject: current.subject,
+                    }))
+                  }
+                />
+                <QuizDetailField
+                  label="Descripción"
+                  name="description"
+                  placeholder="De qué trata y para quién es (opcional)"
+                  maxLength={500}
+                  value={details.description}
+                  onChange={(description) =>
+                    setDetails((value) => ({ ...value, description }))
+                  }
+                  onCommit={() => void saveDetail('description')}
+                  onRevert={() =>
+                    setDetails((value) => ({
+                      ...value,
+                      description: current.description,
+                    }))
+                  }
+                />
+              </div>
             </div>
 
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">

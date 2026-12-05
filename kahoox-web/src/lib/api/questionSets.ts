@@ -76,6 +76,20 @@ export const questionSetsApi = {
       method: 'POST',
     }),
 
+  uploadQuestionImage: (setId: number, questionId: number, image: Blob) => {
+    const form = new FormData()
+    form.append('image', image, 'imagen')
+    return apiRequest<QuestionOut>(
+      `${questionsPath(setId)}/${questionId}/image`,
+      { method: 'POST', body: form },
+    )
+  },
+
+  deleteQuestionImage: (setId: number, questionId: number) =>
+    apiRequest<QuestionOut>(`${questionsPath(setId)}/${questionId}/image`, {
+      method: 'DELETE',
+    }),
+
   reorderQuestions: (setId: number, questionIds: number[]) =>
     apiRequest<QuestionOut[]>(`${questionsPath(setId)}/order`, {
       method: 'PUT',

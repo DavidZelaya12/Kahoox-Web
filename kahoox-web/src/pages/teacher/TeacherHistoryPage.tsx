@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { HistoryStatus } from '../../components/history/HistoryStatus'
 import { SessionHistoryList } from '../../components/history/SessionHistoryList'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
@@ -7,9 +8,8 @@ import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Icon } from '../../components/ui/Icon'
-import { loadHistory } from '../../data/historyStore'
-import { loadQuizzes } from '../../data/quizStore'
 import type { HistorySession } from '../../data/types'
+import { useHistorySessions } from '../../lib/api/useGames'
 
 type SortKey = 'recent' | 'players' | 'accuracy-high' | 'accuracy-low'
 
@@ -34,8 +34,8 @@ function sortSessions(sessions: HistorySession[], sort: SortKey) {
 }
 
 export function TeacherHistoryPage() {
-  const [sessions] = useState(loadHistory)
-  const [quizzes] = useState(loadQuizzes)
+  const { sessions: loaded, error, mutate } = useHistorySessions()
+  const sessions = useMemo(() => loaded ?? [], [loaded])
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('recent')
 
@@ -64,10 +64,18 @@ export function TeacherHistoryPage() {
     {
       icon: 'event_available',
       label: 'Sesiones finalizadas',
-      value: sessions.length,
+      value: loaded ? sessions.length : '—',
     },
-    { icon: 'groups', label: 'Estudiantes alcanzados', value: totalPlayers },
-    { icon: 'target', label: 'Precisión media', value: `${averageAccuracy}%` },
+    {
+      icon: 'groups',
+      label: 'Estudiantes alcanzados',
+      value: loaded ? totalPlayers : '—',
+    },
+    {
+      icon: 'target',
+      label: 'Precisión media',
+      value: loaded ? `${averageAccuracy}%` : '—',
+    },
   ]
 
   return (
@@ -162,20 +170,27 @@ export function TeacherHistoryPage() {
             </div>
 
             <p role="status" className="sr-only">
-              {visible.length === 1
-                ? 'Se muestra 1 sesión'
-                : `Se muestran ${visible.length} sesiones`}
+              {!loaded
+                ? 'Cargando sesiones…'
+                : visible.length === 1
+                  ? 'Se muestra 1 sesión'
+                  : `Se muestran ${visible.length} sesiones`}
             </p>
 
-            {visible.length > 0 ? (
-              <SessionHistoryList
-                sessions={visible}
-                quizzes={quizzes}
-                showAccuracy
-              />
+            {!loaded ? (
+              error ? (
+                <HistoryStatus kind="error" onRetry={() => void mutate()} />
+              ) : (
+                <HistoryStatus kind="loading" />
+              )
+            ) : visible.length > 0 ? (
+              <SessionHistoryList sessions={visible} showAccuracy />
             ) : sessions.length > 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-container-low px-6 py-10 text-center">
-                <Icon name="search_off" className="text-[40px] text-ink-primary" />
+                <Icon
+                  name="search_off"
+                  className="text-[40px] text-ink-primary"
+                />
                 <p className="font-display text-title-lg text-on-surface">
                   No hay sesiones con ese nombre
                 </p>

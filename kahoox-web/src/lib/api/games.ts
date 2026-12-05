@@ -1,10 +1,18 @@
 import { apiRequest } from './http'
-import type { GameOut, HostParticipantRow } from './types'
+import type { GameOut, GameStatus, HostParticipantRow } from './types'
+
+/** Tamaño máximo de página que acepta el API. */
+export const GAMES_PAGE_SIZE = 100
 
 const gamePath = (code: string) => `/api/host/games/${encodeURIComponent(code)}`
 
 /** Partidas del docente (requieren sesión docente). */
 export const gamesApi = {
+  listKey: (status: GameStatus) =>
+    `/api/host/games?status=${status}&page_size=${GAMES_PAGE_SIZE}`,
+
+  resultsKey: (code: string) => `${gamePath(code)}/results`,
+
   create: (setId: number) =>
     apiRequest<GameOut>(`/api/host/games?set_id=${setId}`, { method: 'POST' }),
 

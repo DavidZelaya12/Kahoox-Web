@@ -42,12 +42,12 @@ import { cn } from '../../lib/cn'
 import {
   ACCEPTED_IMAGE_TYPES,
   MAX_IMAGE_BYTES,
+  dataUrlToBlob,
+  isLocalImage,
   resizeImage,
 } from '../../lib/image'
 
 const ANSWER_MAX_LENGTH = 75
-// El API todavía no guarda imágenes: la subida queda oculta hasta entonces.
-const IMAGE_UPLOAD_ENABLED = false
 
 type Errors = {
   prompt?: string
@@ -192,7 +192,7 @@ function QuestionEditorPage({
     if (!file) return
 
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      setErrors({ ...errors, image: 'Usa una imagen PNG, JPG o GIF.' })
+      setErrors({ ...errors, image: 'Usa una imagen PNG, JPG, GIF o WEBP.' })
       return
     }
     if (file.size > MAX_IMAGE_BYTES) {
@@ -269,12 +269,24 @@ function QuestionEditorPage({
             Number(current.id),
             payload,
           )
+      // La imagen se guarda aparte, cuando la pregunta ya tiene id.
+      let toast = isNew ? 'Pregunta añadida.' : 'Pregunta guardada.'
+      try {
+        if (isLocalImage(current.imageUrl)) {
+          await questionSetsApi.uploadQuestionImage(
+            setId,
+            saved.id,
+            await dataUrlToBlob(current.imageUrl),
+          )
+        } else if (!current.imageUrl && original?.imageUrl) {
+          await questionSetsApi.deleteQuestionImage(setId, saved.id)
+        }
+      } catch (error) {
+        toast = `Pregunta guardada, pero no se guardó la imagen: ${describeQuestionSetError(error)}`
+      }
       await mutate()
       navigate(editorHref, {
-        state: {
-          toast: isNew ? 'Pregunta añadida.' : 'Pregunta guardada.',
-          selectId: String(saved.id),
-        },
+        state: { toast, selectId: String(saved.id) },
       })
     } catch (error) {
       setErrors({ server: describeQuestionSetError(error) })
@@ -412,109 +424,102 @@ function QuestionEditorPage({
                 </p>
               ) : null}
             </section>
-            {IMAGE_UPLOAD_ENABLED ? (
-              <section className="flex flex-col lg:col-span-4 lg:col-start-9 lg:row-start-1 gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:p-6">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-display text-label-lg text-on-surface">
-                    Imagen de la pregunta
-                  </h2>
-                  <Badge>Opcional</Badge>
-                </div>
+            <section className="flex flex-col lg:col-span-4 lg:col-start-9 lg:row-start-1 gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-label-lg text-on-surface">
+                  Imagen de la pregunta
+                </h2>
+                <Badge>Opcional</Badge>
+              </div>
 
-                {current.imageUrl ? (
-                  <div className="flex flex-col gap-3">
-                    <img
-                      src={current.imageUrl}
-                      alt="Vista previa de la imagen de la pregunta"
-                      className="max-h-56 w-full rounded-lg bg-surface-container-low object-contain"
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        variant="neutral"
-                        size="md"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="gap-2 px-3"
-                      >
-                        <Icon name="sync" className="text-[20px]" />
-                        Cambiar
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="md"
-                        onClick={() => patch({ imageUrl: undefined })}
-                        className="gap-2 px-3"
-                      >
-                        <Icon name="delete" className="text-[20px]" />
-                        Quitar
-                      </Button>
-                    </div>
+              {current.imageUrl ? (
+                <div className="flex flex-col gap-3">
+                  <img
+                    src={current.imageUrl}
+                    alt="Vista previa de la imagen de la pregunta"
+                    className="max-h-56 w-full rounded-lg bg-surface-container-low object-contain"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="neutral"
+                      size="md"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="gap-2 px-3"
+                    >
+                      <Icon name="sync" className="text-[20px]" />
+                      Cambiar
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="md"
+                      onClick={() => patch({ imageUrl: undefined })}
+                      className="gap-2 px-3"
+                    >
+                      <Icon name="delete" className="text-[20px]" />
+                      Quitar
+                    </Button>
                   </div>
-                ) : (
-                  <label
-                    htmlFor="question-image"
-                    onDragOver={(event) => {
-                      event.preventDefault()
-                      setDragOver(true)
-                    }}
-                    onDragLeave={() => setDragOver(false)}
-                    onDrop={handleDrop}
-                    className={cn(
-                      'flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:outline-3 focus-within:outline-primary-container md:min-h-52',
-                      dragOver
-                        ? 'border-ink-primary bg-primary-fixed/50'
-                        : 'border-outline-variant bg-surface-container-low hover:bg-surface-container',
-                    )}
-                  >
-                    <span className="grid h-14 w-14 place-items-center rounded-full bg-primary-fixed text-on-primary-fixed">
-                      <Icon
-                        name={
-                          processingImage
-                            ? 'progress_activity'
-                            : 'add_photo_alternate'
-                        }
-                        className={cn(
-                          'text-[26px]',
-                          processingImage &&
-                            'animate-spin motion-reduce:animate-none',
-                        )}
-                      />
-                    </span>
-                    <span className="font-display text-label-lg text-ink-primary">
-                      {processingImage ? 'Procesando…' : 'Subir imagen'}
-                    </span>
-                    <span className="font-body text-body-sm text-on-surface-variant">
-                      Arrastra o toca para elegir · PNG, JPG o GIF hasta 5 MB
-                    </span>
-                  </label>
-                )}
-                <input
-                  ref={fileInputRef}
-                  id="question-image"
-                  type="file"
-                  accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                  className="sr-only"
-                  onChange={(event: ChangeEvent<HTMLInputElement>) => {
-                    void handleFile(event.target.files?.[0])
-                    event.target.value = ''
+                </div>
+              ) : (
+                <label
+                  htmlFor="question-image"
+                  onDragOver={(event) => {
+                    event.preventDefault()
+                    setDragOver(true)
                   }}
-                />
-                {errors.image ? (
-                  <p
-                    role="alert"
-                    className="flex items-center gap-1 font-body text-body-sm text-ink-error"
-                  >
-                    <Icon name="error" className="text-[16px]" />
-                    {errors.image}
-                  </p>
-                ) : null}
-              </section>
-            ) : null}
-            <section
-              className={cn(
-                'flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:p-6 lg:col-span-4 lg:col-start-9',
-                IMAGE_UPLOAD_ENABLED ? 'lg:row-start-2' : 'lg:row-start-1',
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={handleDrop}
+                  className={cn(
+                    'flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors focus-within:outline-3 focus-within:outline-primary-container md:min-h-52',
+                    dragOver
+                      ? 'border-ink-primary bg-primary-fixed/50'
+                      : 'border-outline-variant bg-surface-container-low hover:bg-surface-container',
+                  )}
+                >
+                  <span className="grid h-14 w-14 place-items-center rounded-full bg-primary-fixed text-on-primary-fixed">
+                    <Icon
+                      name={
+                        processingImage
+                          ? 'progress_activity'
+                          : 'add_photo_alternate'
+                      }
+                      className={cn(
+                        'text-[26px]',
+                        processingImage &&
+                          'animate-spin motion-reduce:animate-none',
+                      )}
+                    />
+                  </span>
+                  <span className="font-display text-label-lg text-ink-primary">
+                    {processingImage ? 'Procesando…' : 'Subir imagen'}
+                  </span>
+                  <span className="font-body text-body-sm text-on-surface-variant">
+                    Arrastra o toca para elegir · PNG, JPG o GIF hasta 5 MB
+                  </span>
+                </label>
               )}
-            >
+              <input
+                ref={fileInputRef}
+                id="question-image"
+                type="file"
+                accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                className="sr-only"
+                onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                  void handleFile(event.target.files?.[0])
+                  event.target.value = ''
+                }}
+              />
+              {errors.image ? (
+                <p
+                  role="alert"
+                  className="flex items-center gap-1 font-body text-body-sm text-ink-error"
+                >
+                  <Icon name="error" className="text-[16px]" />
+                  {errors.image}
+                </p>
+              ) : null}
+            </section>
+            <section className="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-5 shadow-sm md:p-6 lg:col-span-4 lg:col-start-9 lg:row-start-2">
               <h2
                 id="time-heading"
                 className="flex items-center gap-2 font-display text-label-lg text-on-surface"

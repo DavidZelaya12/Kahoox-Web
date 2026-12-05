@@ -1,6 +1,10 @@
+import { useMemo } from 'react'
 import useSWR from 'swr'
+import { isPlayedGame, toHistorySession } from './gameMapping'
 import { gamesApi } from './games'
 import { guestApi } from './guest'
+import { GAME_STATUS } from './types'
+import type { GamePage, GameResultsOut } from './types'
 
 const POLL_MS = 2000
 
@@ -30,5 +34,24 @@ export function useGuestState(code: string, token: string | null) {
     code && token ? [guestApi.stateKey(code), token] : null,
     () => guestApi.state(code, token!),
     { refreshInterval: POLL_MS, keepPreviousData: true },
+  )
+}
+
+/** Sesiones jugadas y terminadas del docente, de la más reciente a la más antigua. */
+export function useHistorySessions() {
+  const { data, error, isLoading, mutate } = useSWR<GamePage>(
+    gamesApi.listKey(GAME_STATUS.finished),
+  )
+  const sessions = useMemo(
+    () => data?.items.filter(isPlayedGame).map(toHistorySession),
+    [data],
+  )
+  return { sessions, error, isLoading, mutate }
+}
+
+/** Resumen final de una partida (ranking y precisión por pregunta). */
+export function useGameResults(code: string, enabled = true) {
+  return useSWR<GameResultsOut>(
+    code && enabled ? gamesApi.resultsKey(code) : null,
   )
 }

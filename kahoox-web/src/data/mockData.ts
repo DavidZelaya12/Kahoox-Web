@@ -2,7 +2,6 @@ import type {
   AnswerColor,
   AnswerOption,
   AnswerShape,
-  HistorySession,
   Player,
   Question,
   Quiz,
@@ -356,45 +355,6 @@ export const mockFinalLeaderboard: Player[] = [
 ]
 
 export const mockCurrentPlayer: Player = mockFinalLeaderboard[1]
-
-export const mockHistorySessions: HistorySession[] = [
-  {
-    id: 'session-biology',
-    pin: '371845',
-    quizId: 'biologia-celular',
-    quizTitle: 'Biología Celular 101',
-    dateLabel: '14 may 2025',
-    playerCount: 28,
-    accuracy: 84,
-  },
-  {
-    id: 'session-history',
-    pin: '529604',
-    quizId: 'historia-universal',
-    quizTitle: 'Historia Universal',
-    dateLabel: '11 may 2025',
-    playerCount: 34,
-    accuracy: 76,
-  },
-  {
-    id: 'session-algebra',
-    pin: '604217',
-    quizId: 'algebra-lineal',
-    quizTitle: 'Álgebra Lineal y Matrices',
-    dateLabel: '06 may 2025',
-    playerCount: 22,
-    accuracy: 81,
-  },
-  {
-    id: 'session-literature',
-    pin: '218930',
-    quizId: 'literatura-siglo-xx',
-    quizTitle: 'Literatura del Siglo XX',
-    dateLabel: '29 abr 2025',
-    playerCount: 31,
-    accuracy: 88,
-  },
-]
 
 export const mockSessionResult: SessionResult = {
   id: 'session-live-482910',

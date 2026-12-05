@@ -63,23 +63,6 @@ export function TeacherLoginPage() {
     }
   }
 
-  function handleForgotPassword() {
-    if (!username.trim()) {
-      setFeedback({
-        tone: 'info',
-        message:
-          'Escribe tu usuario para enviarte el enlace de recuperación.',
-      })
-      return
-    }
-
-    setFeedback({
-      tone: 'info',
-      message:
-        'Si el usuario está registrado, recibirás un enlace para restablecer tu contraseña.',
-    })
-  }
-
   return (
     <div className="flex min-h-svh flex-col bg-surface">
       <TeacherHeader guest />
@@ -102,11 +85,7 @@ export function TeacherLoginPage() {
 
               <div className="relative z-10 flex flex-col gap-6">
                 <div className="flex flex-col items-center gap-2 text-center">
-                  <Badge
-                    variant="purple"
-                    uppercase
-                    className="px-4 py-1"
-                  >
+                  <Badge variant="purple" uppercase className="px-4 py-1">
                     <Icon
                       name="school"
                       filled
@@ -202,15 +181,6 @@ export function TeacherLoginPage() {
                     }}
                     required
                     aria-invalid={feedback?.tone === 'error'}
-                    labelAction={
-                      <button
-                        type="button"
-                        onClick={handleForgotPassword}
-                        className="font-display text-label-sm text-ink-primary transition-colors hover:text-ink-primary-hover"
-                      >
-                        ¿Olvidaste tu contraseña?
-                      </button>
-                    }
                     trailing={
                       <button
                         type="button"
@@ -261,8 +231,7 @@ export function TeacherLoginPage() {
                       name={submitting ? 'progress_activity' : 'arrow_forward'}
                       className={cn(
                         'text-[20px]',
-                        submitting &&
-                          'animate-spin motion-reduce:animate-none',
+                        submitting && 'animate-spin motion-reduce:animate-none',
                       )}
                     />
                   </Button>

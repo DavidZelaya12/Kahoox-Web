@@ -1,30 +1,28 @@
 import { Link } from 'react-router-dom'
-import type { HistorySession, Quiz } from '../../data/types'
-import { cn } from '../../lib/cn'
 import { getCoverOption } from '../../data/coverCatalog'
+import type { HistorySession } from '../../data/types'
+import { cn } from '../../lib/cn'
+import { pluralize } from '../../lib/format'
+import { getCoverKey } from '../../lib/quizCovers'
 import { QuizCoverIcon } from '../quiz/QuizCoverIcon'
 import { Icon } from '../ui/Icon'
 
 type SessionHistoryListProps = {
   sessions: HistorySession[]
-  quizzes: Quiz[]
   showAccuracy?: boolean
 }
 
-function coverForQuiz(quizzes: Quiz[], quizId: string) {
-  return quizzes.find((item) => item.id === quizId)?.cover ?? 'trivia'
-}
+const coverForQuiz = (quizId: string) => getCoverKey(Number(quizId))
 
 export function SessionHistoryList({
   sessions,
-  quizzes,
   showAccuracy = false,
 }: SessionHistoryListProps) {
   return (
     <>
       <ul className="flex flex-col gap-2 md:hidden">
         {sessions.map((session) => {
-          const cover = coverForQuiz(quizzes, session.quizId)
+          const cover = coverForQuiz(session.quizId)
 
           return (
             <li key={session.id}>
@@ -39,7 +37,7 @@ export function SessionHistoryList({
                   </h3>
                   <p className="flex flex-wrap items-center gap-x-2 font-body text-body-sm text-on-surface-variant">
                     <span className="whitespace-nowrap">
-                      {session.playerCount} alumnos
+                      {pluralize(session.playerCount, 'alumno', 'alumnos')}
                     </span>
                     <span aria-hidden="true">•</span>
                     <span className="whitespace-nowrap">
@@ -116,8 +114,8 @@ export function SessionHistoryList({
                         aria-hidden="true"
                         className={cn(
                           'h-2.5 w-2.5 shrink-0 rounded-full',
-                          getCoverOption(coverForQuiz(quizzes, session.quizId))
-                            .palette.dot,
+                          getCoverOption(coverForQuiz(session.quizId)).palette
+                            .dot,
                         )}
                       />
                       <span className="font-display text-title-lg text-on-surface">
@@ -131,7 +129,11 @@ export function SessionHistoryList({
                   <td className="px-6 py-4">
                     <span className="inline-flex items-center gap-1 rounded-full bg-secondary-fixed px-2 py-1 font-display text-label-md whitespace-nowrap text-on-secondary-fixed">
                       <Icon name="group" className="text-[16px]" />
-                      {session.playerCount} estudiantes
+                      {pluralize(
+                        session.playerCount,
+                        'estudiante',
+                        'estudiantes',
+                      )}
                     </span>
                   </td>
                   {showAccuracy ? (

@@ -110,7 +110,10 @@ export function StudentProfilePage() {
     setError(null)
     let joined
     try {
-      joined = await guestApi.join(roomPin, { nickname: cleanNickname })
+      joined = await guestApi.join(roomPin, {
+        nickname: cleanNickname,
+        avatar_color: selectedColor.value,
+      })
     } catch (requestError) {
       setJoining(false)
       setError(

@@ -36,6 +36,7 @@ export function toQuestion(
     category: 'Opción múltiple',
     points: basePoints,
     timeLimitSeconds: question.time_limit_seconds,
+    imageUrl: question.image_url ?? undefined,
     // El color y la forma dependen de la posición; se rellenan hasta 4 huecos.
     options: ANSWER_SLOTS.map((slot, index) => {
       const option = options[index]
@@ -62,8 +63,8 @@ export function toQuiz(set: QuestionSetOut | QuestionSetDetailOut): Quiz {
   return {
     id: String(id),
     title: displayTitle(set.title),
-    subject: '',
-    description: '',
+    subject: set.subject,
+    description: set.description,
     questionCount: questions.length,
     updatedLabel: '',
     cover: getCoverKey(id),
