@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import type { TeacherLoginState } from '../../components/auth/RequireTeacher'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
 import { TeacherHeader } from '../../components/layout/TeacherHeader'
@@ -21,7 +21,7 @@ export function TeacherLoginPage() {
   const location = useLocation()
   const redirectTo =
     (location.state as TeacherLoginState | null)?.from ?? '/docente'
-  const { login } = useAuth()
+  const { user, login } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -62,6 +62,9 @@ export function TeacherLoginPage() {
       setSubmitting(false)
     }
   }
+
+  // Con la sesión ya iniciada no tiene sentido volver a pedirla.
+  if (user && !submitting) return <Navigate to={redirectTo} replace />
 
   return (
     <div className="flex min-h-svh flex-col bg-surface">

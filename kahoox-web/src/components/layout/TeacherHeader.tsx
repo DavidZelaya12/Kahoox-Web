@@ -20,30 +20,29 @@ const navItems: Array<{ id: TeacherNavItem; label: string; to: string }> = [
 ]
 
 export function TeacherHeader({ active, guest = false }: TeacherHeaderProps) {
+  // Con sesión, la marca lleva al panel; sin sesión, a la portada.
+  const homeLink = guest
+    ? { to: '/', label: 'Volver al inicio' }
+    : { to: '/docente', label: 'Ir a mis cuestionarios' }
+
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-surface/90 pt-[env(safe-area-inset-top,0px)] shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
           <Link
-            to="/"
-            aria-label="Volver al inicio"
+            to={homeLink.to}
+            aria-label={homeLink.label}
             className="hidden shrink-0 rounded-lg md:inline-flex"
           >
             <Logo size="xs" />
           </Link>
-          {guest ? (
-            <Link
-              to="/"
-              aria-label="Volver al inicio"
-              className="rounded-lg font-display text-[22px] font-extrabold tracking-[-0.03em] text-ink-primary md:hidden"
-            >
-              kahux
-            </Link>
-          ) : (
-            <span className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-ink-primary md:hidden">
-              kahux
-            </span>
-          )}
+          <Link
+            to={homeLink.to}
+            aria-label={homeLink.label}
+            className="rounded-lg font-display text-[22px] font-extrabold tracking-[-0.03em] text-ink-primary md:hidden"
+          >
+            kahux
+          </Link>
           <Badge variant="purple" className="md:hidden">
             Docente
           </Badge>

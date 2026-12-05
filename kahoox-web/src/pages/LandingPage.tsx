@@ -1,9 +1,11 @@
+import { useAuth } from '../lib/auth/useAuth'
 import { Logo } from '../components/brand/Logo'
 import { RoleCard } from '../components/landing/RoleCard'
 import { Badge } from '../components/ui/Badge'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 
 export function LandingPage() {
+  const { user } = useAuth()
   return (
     <div className="min-h-svh bg-surface">
       <main className="relative mx-auto flex min-h-svh w-full max-w-[1120px] flex-col px-4 py-6 md:p-8 lg:py-12">
@@ -18,11 +20,7 @@ export function LandingPage() {
         </header>
 
         <section className="mt-6 flex flex-col gap-1.5 md:mt-10 md:items-center md:gap-0 md:text-center">
-          <Badge
-            variant="purple"
-            uppercase
-            className="hidden md:inline-flex"
-          >
+          <Badge variant="purple" uppercase className="hidden md:inline-flex">
             Plataforma de aula en vivo
           </Badge>
 
@@ -55,7 +53,7 @@ export function LandingPage() {
             descriptionMobile="Crea cuestionarios y dirige partidas en vivo."
             ctaLabel="Ir al portal docente"
             ctaIcon="arrow_forward"
-            href="/docente/login"
+            href={user ? '/docente' : '/docente/login'}
           />
 
           <RoleCard
@@ -73,7 +71,6 @@ export function LandingPage() {
             href="/estudiante/unirse"
           />
         </section>
-
 
         <footer className="mt-8 hidden items-center justify-center gap-4 text-on-surface-variant md:mt-14 md:flex">
           <div className="flex items-center gap-2">

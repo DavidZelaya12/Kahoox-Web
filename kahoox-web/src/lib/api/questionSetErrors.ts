@@ -8,12 +8,6 @@ export function describeQuestionSetError(error: unknown): string {
   if (error.status === 401) {
     return 'Tu sesión expiró. Vuelve a iniciar sesión.'
   }
-  if (error.status === 409 && /started games/i.test(error.message)) {
-    return 'Este cuestionario ya se jugó: no puedes cambiar sus preguntas.'
-  }
-  if (error.status === 409 && /already has answers/i.test(error.message)) {
-    return 'Esta pregunta ya tiene respuestas de una partida: no se puede eliminar.'
-  }
   if (error.status === 413) {
     return 'La imagen supera los 5 MB.'
   }

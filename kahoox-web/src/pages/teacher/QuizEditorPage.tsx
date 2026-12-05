@@ -4,9 +4,10 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type FormEvent,
   type KeyboardEvent,
 } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { KeyedMutator } from 'swr'
 import { AnswerTile } from '../../components/game/AnswerTile'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
@@ -67,11 +68,10 @@ type QuizDetailFieldProps = {
   maxLength: number
   value: string
   onChange: (value: string) => void
-  onCommit: () => void
   onRevert: () => void
 }
 
-/** Campo opcional del cuestionario que se guarda al salir o con Enter. */
+/** Campo opcional del cuestionario (se guarda con «Guardar cambios»). */
 function QuizDetailField({
   label,
   name,
@@ -79,7 +79,6 @@ function QuizDetailField({
   maxLength,
   value,
   onChange,
-  onCommit,
   onRevert,
 }: QuizDetailFieldProps) {
   return (
@@ -95,9 +94,7 @@ function QuizDetailField({
         onChange={(event: ChangeEvent<HTMLInputElement>) =>
           onChange(event.target.value)
         }
-        onBlur={onCommit}
         onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-          if (event.key === 'Enter') event.currentTarget.blur()
           if (event.key === 'Escape') onRevert()
         }}
         className="h-10 w-full min-w-0 rounded-lg bg-surface-container-low px-3 font-body text-body-md text-on-surface transition-colors placeholder:text-outline focus:bg-surface-container focus:outline-none"
@@ -330,62 +327,22 @@ function QuestionRow({
   )
 }
 
-// Reutiliza un borrador vacío con el título por defecto antes de crear otro.
-// La petición en curso se comparte para no crear dos (StrictMode, doble clic).
-let draftRequest: Promise<number> | null = null
-
-function createOrReuseDraft(): Promise<number> {
-  draftRequest ??= findOrCreateDraft().finally(() => {
-    draftRequest = null
-  })
-  return draftRequest
+const NEW_QUIZ: QuestionSetDetailOut = {
+  id: 0,
+  title: '',
+  subject: '',
+  description: '',
+  visibility: 0,
+  base_points: 100,
+  questions: [],
 }
 
-async function findOrCreateDraft(): Promise<number> {
-  const page = await questionSetsApi.list(DEFAULT_QUIZ_TITLE)
-  for (const set of page.items) {
-    if (set.id == null || set.title !== DEFAULT_QUIZ_TITLE) continue
-    const detail = await questionSetsApi.get(set.id)
-    if (detail.questions.length === 0) return set.id
-  }
-  const created = await questionSetsApi.create({ title: DEFAULT_QUIZ_TITLE })
-  return created.id!
-}
+const noRevalidate = (async () =>
+  undefined) as unknown as KeyedMutator<QuestionSetDetailOut>
 
-export function NewQuizRedirect() {
-  const [quizId, setQuizId] = useState<number | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    let cancelled = false
-    createOrReuseDraft()
-      .then((id) => !cancelled && setQuizId(id))
-      .catch(() => !cancelled && setFailed(true))
-    return () => {
-      cancelled = true
-    }
-  }, [attempt])
-
-  if (quizId !== null) {
-    return <Navigate to={`/docente/cuestionarios/${quizId}`} replace />
-  }
-  if (failed) {
-    return (
-      <EditorStatus
-        kind="error"
-        title="No pudimos crear el cuestionario"
-        description="Revisa tu conexión e inténtalo de nuevo."
-        backTo="/docente"
-        backLabel="Volver a mis cuestionarios"
-        onRetry={() => {
-          setFailed(false)
-          setAttempt((value) => value + 1)
-        }}
-      />
-    )
-  }
-  return <EditorStatus kind="loading" label="Creando cuestionario…" />
+/** Cuestionario nuevo: no existe en el API hasta pulsar «Guardar cambios». */
+export function NewQuizPage() {
+  return <QuizEditorPage setId={null} detail={NEW_QUIZ} mutate={noRevalidate} />
 }
 
 export function QuizEditorRoute() {
@@ -431,13 +388,16 @@ type EditorLocationState = {
 } | null
 
 type QuizEditorPageProps = {
-  setId: number
+  /** `null` mientras el cuestionario nuevo no se ha guardado. */
+  setId: number | null
   detail: QuestionSetDetailOut
   mutate: KeyedMutator<QuestionSetDetailOut>
 }
 
 function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
+  const navigate = useNavigate()
   const location = useLocation()
+  const isNew = setId === null
   const arrival = location.state as EditorLocationState
   const quiz = useMemo(() => toQuiz(detail), [detail])
   const [title, setTitle] = useState(quiz.title)
@@ -447,9 +407,12 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
     description: quiz.description,
   })
   const [pending, setPending] = useState(false)
-  const coverKey = useCoverKey(setId)
+  const savedCoverKey = useCoverKey(setId ?? 0)
+  const [coverDraft, setCoverDraft] = useState<string | null>(null)
+  const coverKey = coverDraft ?? savedCoverKey
   const cover = getCoverOption(coverKey)
   const [coverOpen, setCoverOpen] = useState(false)
+  const [leaveHref, setLeaveHref] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(
     () => arrival?.selectId ?? quiz?.questions[0]?.id ?? null,
   )
@@ -487,6 +450,48 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
   })
 
   const current = quiz
+  const coverChanged = coverDraft !== null && coverDraft !== savedCoverKey
+  const isDirty = isNew
+    ? Boolean(
+        title.trim() ||
+        details.subject.trim() ||
+        details.description.trim() ||
+        coverChanged,
+      )
+    : title.trim() !== current.title ||
+      details.subject.trim() !== current.subject ||
+      details.description.trim() !== current.description ||
+      coverChanged
+
+  // Avisa antes de salir con cambios sin guardar: enlaces internos y recarga.
+  useEffect(() => {
+    if (!isDirty) return
+    function handleClick(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return
+      }
+      const anchor = (event.target as Element | null)?.closest('a[href]')
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.target) return
+      const url = new URL(anchor.href)
+      if (url.origin !== window.location.origin) return
+      const href = url.pathname + url.search + url.hash
+      if (href === window.location.pathname) return
+      event.preventDefault()
+      event.stopPropagation()
+      setLeaveHref(href)
+    }
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+    }
+    document.addEventListener('click', handleClick, true)
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => {
+      document.removeEventListener('click', handleClick, true)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [isDirty])
+
   const questions = current.questions
   const count = questions.length
   const missing = Math.max(MIN_QUESTIONS_TO_PUBLISH - count, 0)
@@ -534,31 +539,53 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
     return null
   }
 
-  async function saveTitle() {
-    const trimmed = title.trim()
-    if (trimmed === current.title) return
-    const error = validateTitle(trimmed)
+  async function saveChanges(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault()
+    if (pending) return
+    const trimmedTitle = title.trim()
+    const error = validateTitle(trimmedTitle)
     setTitleError(error)
-    if (error) return
-    const saved = await run(async () => {
-      await questionSetsApi.update(setId, {
-        title: trimmed || DEFAULT_QUIZ_TITLE,
-      })
-    })
-    if (saved) setTitle(trimmed)
-  }
-
-  async function saveDetail(field: 'subject' | 'description') {
-    const trimmed = details[field].trim()
-    if (trimmed === current[field]) {
-      setDetails((value) => ({ ...value, [field]: trimmed }))
+    if (error) {
+      titleInput.current?.focus()
       return
     }
+    const payload = {
+      title: trimmedTitle || DEFAULT_QUIZ_TITLE,
+      subject: details.subject.trim(),
+      description: details.description.trim(),
+    }
+
+    if (setId === null) {
+      setPending(true)
+      setActionError(null)
+      try {
+        const created = await questionSetsApi.create(payload)
+        setCoverKey(created.id!, coverKey)
+        navigate(`/docente/cuestionarios/${created.id}`, {
+          replace: true,
+          state: { toast: 'Cuestionario creado.' },
+        })
+      } catch (requestError) {
+        setActionError(describeQuestionSetError(requestError))
+        setPending(false)
+      }
+      return
+    }
+
+    if (!isDirty) return
     const saved = await run(async () => {
-      await questionSetsApi.update(setId, { [field]: trimmed })
-      return field === 'subject' ? 'Materia guardada.' : 'Descripción guardada.'
+      await questionSetsApi.update(setId, payload)
+      if (coverChanged) setCoverKey(setId, coverKey)
+      return 'Cambios guardados.'
     })
-    if (saved) setDetails((value) => ({ ...value, [field]: trimmed }))
+    if (saved) {
+      setTitle(trimmedTitle)
+      setDetails({
+        subject: payload.subject,
+        description: payload.description,
+      })
+      setCoverDraft(null)
+    }
   }
 
   function moveQuestion(from: number, to: number) {
@@ -576,7 +603,7 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
       { revalidate: false },
     )
     void run(async () => {
-      await questionSetsApi.reorderQuestions(setId, ids)
+      await questionSetsApi.reorderQuestions(setId!, ids)
     })
     setLiveMessage(`Pregunta movida a la posición ${to + 1} de ${count}.`)
     return moved.id
@@ -585,13 +612,13 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
   function handleDuplicate(index: number) {
     void run(async () => {
       const copy = await questionSetsApi.duplicateQuestion(
-        setId,
+        setId!,
         Number(questions[index].id),
       )
       // El API añade la copia al final: se coloca justo debajo del original.
       const ids = questions.map((item) => Number(item.id))
       ids.splice(index + 1, 0, copy.id)
-      await questionSetsApi.reorderQuestions(setId, ids)
+      await questionSetsApi.reorderQuestions(setId!, ids)
       setSelectedId(String(copy.id))
       setExpandedId(String(copy.id))
       return `Pregunta ${index + 1} duplicada.`
@@ -606,11 +633,11 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
     const fallback = next[Math.min(index, next.length - 1)]?.id ?? null
     setPendingDelete(null)
     void run(async () => {
-      await questionSetsApi.deleteQuestion(setId, Number(target.id))
+      await questionSetsApi.deleteQuestion(setId!, Number(target.id))
       if (selectedId === target.id) setSelectedId(fallback)
       if (expandedId === target.id) setExpandedId(null)
       if (isPublished && next.length < MIN_QUESTIONS_TO_PUBLISH) {
-        await questionSetsApi.unpublish(setId)
+        await questionSetsApi.unpublish(setId!)
         return 'Pregunta eliminada. El cuestionario volvió a borrador.'
       }
       return 'Pregunta eliminada.'
@@ -618,12 +645,12 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
   }
 
   function handlePublish() {
-    if (!current.title.trim() || title.trim() !== current.title) {
-      setActionError(
-        current.title.trim()
-          ? 'Guarda el título antes de publicar.'
-          : 'Ponle un título al cuestionario antes de publicarlo.',
-      )
+    if (isDirty) {
+      setActionError('Guarda los cambios antes de publicar.')
+      return
+    }
+    if (!current.title.trim()) {
+      setActionError('Ponle un título al cuestionario antes de publicarlo.')
       titleInput.current?.focus()
       return
     }
@@ -640,7 +667,7 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
     }
 
     void run(async () => {
-      await questionSetsApi.publish(setId)
+      await questionSetsApi.publish(setId!)
       return '¡Cuestionario publicado!'
     })
   }
@@ -684,10 +711,14 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
           </Link>
 
           <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <form
+              onSubmit={(event) => void saveChanges(event)}
+              noValidate
+              className="flex min-w-0 flex-1 flex-col gap-1"
+            >
               <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-3">
                 <h1 className="font-display text-label-sm text-ink-primary uppercase tracking-wider md:text-on-surface-variant">
-                  Editor de cuestionario
+                  {isNew ? 'Nuevo cuestionario' : 'Editor de cuestionario'}
                 </h1>
                 <Badge variant={isPublished ? 'green' : 'amber'}>
                   <Icon
@@ -730,9 +761,7 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
                     setTitle(event.target.value)
                     if (titleError) setTitleError(null)
                   }}
-                  onBlur={() => void saveTitle()}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur()
                     if (event.key === 'Escape') {
                       setTitle(current.title)
                       setTitleError(null)
@@ -773,7 +802,6 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
                   onChange={(subject) =>
                     setDetails((value) => ({ ...value, subject }))
                   }
-                  onCommit={() => void saveDetail('subject')}
                   onRevert={() =>
                     setDetails((value) => ({
                       ...value,
@@ -790,7 +818,6 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
                   onChange={(description) =>
                     setDetails((value) => ({ ...value, description }))
                   }
-                  onCommit={() => void saveDetail('description')}
                   onRevert={() =>
                     setDetails((value) => ({
                       ...value,
@@ -799,7 +826,40 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
                   }
                 />
               </div>
-            </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={pending || (!isNew && !isDirty)}
+                  aria-busy={pending}
+                  className={buttonStyles({
+                    size: 'md',
+                    className: 'min-h-11 gap-2 px-5',
+                  })}
+                >
+                  <Icon name="save" className="text-[20px]" />
+                  {pending && isNew ? 'Guardando…' : 'Guardar cambios'}
+                </button>
+                <span
+                  role="status"
+                  className={cn(
+                    'flex items-center gap-1 font-display text-label-md',
+                    isNew || isDirty
+                      ? 'text-ink-tertiary'
+                      : 'text-on-surface-variant',
+                  )}
+                >
+                  <Icon
+                    name={isNew || isDirty ? 'edit_note' : 'cloud_done'}
+                    className="text-[18px]"
+                  />
+                  {isNew
+                    ? 'Aún no se ha guardado'
+                    : isDirty
+                      ? 'Cambios sin guardar'
+                      : 'Todo guardado'}
+                </span>
+              </div>
+            </form>
 
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
               <div
@@ -868,13 +928,15 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
             </p>
           ) : null}
 
-          <Link
-            to={`/docente/cuestionarios/${current.id}/preguntas/nueva`}
-            className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary font-display text-label-lg text-on-primary shadow-[0_4px_0_0_var(--color-primary-shade)] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none lg:hidden"
-          >
-            <Icon name="add_circle" className="text-[22px]" />
-            Añadir pregunta
-          </Link>
+          {isNew ? null : (
+            <Link
+              to={`/docente/cuestionarios/${current.id}/preguntas/nueva`}
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary font-display text-label-lg text-on-primary shadow-[0_4px_0_0_var(--color-primary-shade)] transition-all hover:bg-primary-container active:translate-y-1 active:shadow-none lg:hidden"
+            >
+              <Icon name="add_circle" className="text-[22px]" />
+              Añadir pregunta
+            </Link>
+          )}
 
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
             <aside
@@ -940,19 +1002,22 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
                     Aún no hay preguntas
                   </p>
                   <p className="font-body text-body-sm text-on-surface-variant">
-                    Añade al menos {MIN_QUESTIONS_TO_PUBLISH} para poder
-                    publicar.
+                    {isNew
+                      ? 'Guarda el cuestionario para empezar a añadir preguntas.'
+                      : `Añade al menos ${MIN_QUESTIONS_TO_PUBLISH} para poder publicar.`}
                   </p>
                 </div>
               )}
 
-              <Link
-                to={`/docente/cuestionarios/${current.id}/preguntas/nueva`}
-                className="hidden min-h-14 items-center justify-center gap-2 rounded-xl bg-primary-fixed font-display text-label-lg text-on-primary-fixed shadow-sm transition-colors hover:bg-primary hover:text-on-primary lg:flex"
-              >
-                <Icon name="add" className="text-[22px]" />
-                Añadir pregunta
-              </Link>
+              {isNew ? null : (
+                <Link
+                  to={`/docente/cuestionarios/${current.id}/preguntas/nueva`}
+                  className="hidden min-h-14 items-center justify-center gap-2 rounded-xl bg-primary-fixed font-display text-label-lg text-on-primary-fixed shadow-sm transition-colors hover:bg-primary hover:text-on-primary lg:flex"
+                >
+                  <Icon name="add" className="text-[22px]" />
+                  Añadir pregunta
+                </Link>
+              )}
             </aside>
 
             <section
@@ -1051,9 +1116,8 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
         open={coverOpen}
         value={coverKey}
         onChange={(key) => {
-          setCoverKey(setId, key)
+          setCoverDraft(key)
           setCoverOpen(false)
-          showToast('Icono actualizado.')
         }}
         onClose={() => setCoverOpen(false)}
       />
@@ -1067,6 +1131,21 @@ function QuizEditorPage({ setId, detail, mutate }: QuizEditorPageProps) {
         confirmVariant="danger"
         onConfirm={confirmDelete}
         onClose={() => setPendingDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={leaveHref !== null}
+        title="¿Salir sin guardar?"
+        description="Tienes cambios sin guardar en este cuestionario. Si sales ahora, se perderán."
+        confirmLabel="Salir sin guardar"
+        icon="warning"
+        confirmVariant="danger"
+        onConfirm={() => {
+          const href = leaveHref
+          setLeaveHref(null)
+          if (href) navigate(href)
+        }}
+        onClose={() => setLeaveHref(null)}
       />
 
       <TeacherFooter />

@@ -1,10 +1,5 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-} from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
 import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Badge } from '../../components/ui/Badge'
@@ -45,7 +40,7 @@ const feedbackStyles: Record<
 
 export function TeacherSignupPage() {
   const navigate = useNavigate()
-  const { register } = useAuth()
+  const { user, register } = useAuth()
   const bannerRef = useRef<HTMLDivElement>(null)
 
   const [displayName, setDisplayName] = useState('')
@@ -75,9 +70,7 @@ export function TeacherSignupPage() {
   }, [created, navigate])
 
   function clearFeedback() {
-    setFeedback((current) =>
-      current?.tone === 'success' ? current : null,
-    )
+    setFeedback((current) => (current?.tone === 'success' ? current : null))
   }
 
   function showLegalNotice(document: LegalDocument) {
@@ -133,8 +126,7 @@ export function TeacherSignupPage() {
     if (!termsAccepted) {
       setFeedback({
         tone: 'error',
-        message:
-          'Debes aceptar los términos y condiciones para continuar.',
+        message: 'Debes aceptar los términos y condiciones para continuar.',
       })
       return
     }
@@ -167,6 +159,10 @@ export function TeacherSignupPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (user && !submitting && !created) {
+    return <Navigate to="/docente" replace />
   }
 
   return (
@@ -234,11 +230,7 @@ export function TeacherSignupPage() {
               <div className="flex flex-col gap-4 md:gap-6">
                 <div className="hidden flex-col items-start gap-2 md:flex">
                   <Badge variant="purple" uppercase className="px-4 py-1">
-                    <Icon
-                      name="school"
-                      filled
-                      className="text-[16px]"
-                    />
+                    <Icon name="school" filled className="text-[16px]" />
                     Portal docente
                   </Badge>
 
@@ -349,9 +341,7 @@ export function TeacherSignupPage() {
                           >
                             <Icon
                               name={
-                                showPassword
-                                  ? 'visibility_off'
-                                  : 'visibility'
+                                showPassword ? 'visibility_off' : 'visibility'
                               }
                               className="text-[20px]"
                             />
@@ -491,8 +481,7 @@ export function TeacherSignupPage() {
                       }
                       className={cn(
                         'text-[20px]',
-                        submitting &&
-                          'animate-spin motion-reduce:animate-none',
+                        submitting && 'animate-spin motion-reduce:animate-none',
                       )}
                     />
                   </Button>

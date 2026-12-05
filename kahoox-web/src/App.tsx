@@ -50,9 +50,9 @@ const QuestionEditorRoute = lazy(() =>
     default: module.QuestionEditorRoute,
   })),
 )
-const NewQuizRedirect = lazy(() =>
+const NewQuizPage = lazy(() =>
   import('./pages/teacher/QuizEditorPage').then((module) => ({
-    default: module.NewQuizRedirect,
+    default: module.NewQuizPage,
   })),
 )
 const QuizEditorRoute = lazy(() =>
@@ -133,7 +133,7 @@ function App() {
           <Route path="/docente/cuenta" element={<TeacherAccountPage />} />
           <Route
             path="/docente/cuestionarios/nuevo"
-            element={<NewQuizRedirect />}
+            element={<NewQuizPage />}
           />
           <Route
             path="/docente/cuestionarios/:quizId"
