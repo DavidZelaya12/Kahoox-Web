@@ -48,7 +48,7 @@ export function QuizCard({
               {quiz.subject ? (
                 <span
                   className={cn(
-                    'rounded-full px-2 py-0.5 font-display text-label-sm md:rounded-lg md:bg-surface-container md:px-2 md:py-1 md:uppercase md:tracking-wider md:text-on-surface-variant',
+                    'rounded-full px-2 py-0.5 font-display text-label-sm md:rounded-lg md:bg-surface-container md:bg-none md:px-2 md:py-1 md:uppercase md:tracking-wider md:text-on-surface-variant',
                     cover.palette.cover,
                   )}
                 >

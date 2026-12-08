@@ -32,14 +32,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [error, mutate])
 
+  // Vacía la caché de la sesión anterior sin tocar `/me`; si el vaciado
+  // llegara después de escribir el usuario, la guarda se quedaría cargando.
+  const clearOtherCaches = useCallback(
+    () =>
+      mutateAll((key) => key !== apiKeys.me, undefined, { revalidate: false }),
+    [mutateAll],
+  )
+
   const applyAuth = useCallback(
-    (auth: AuthOut) => {
+    async (auth: AuthOut) => {
       setHostToken(auth.token)
-      void mutateAll(() => true, undefined, { revalidate: false })
-      void mutate(auth.user, { revalidate: false })
+      await clearOtherCaches()
+      await mutate(auth.user, { revalidate: false })
       return auth.user
     },
-    [mutate, mutateAll],
+    [mutate, clearOtherCaches],
   )
 
   const login = useCallback(
@@ -68,15 +76,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Token vencido o backend caído: igual cerramos la sesión local.
     } finally {
       clearHostToken()
-      void mutateAll(() => true, undefined, { revalidate: false })
-      void mutate(undefined, { revalidate: false })
+      await clearOtherCaches()
+      await mutate(undefined, { revalidate: false })
     }
-  }, [mutate, mutateAll])
+  }, [mutate, clearOtherCaches])
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user: data ?? null,
-      isLoading: Boolean(getHostToken()) && isLoading,
+      // SWR deja `isLoading` en true si la petición empezó en pausa (sin
+      // token); con el usuario ya en caché no hay nada que esperar.
+      isLoading: Boolean(getHostToken()) && !data && isLoading,
       login,
       register,
       updateProfile,
