@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" width="260" height="64" role="img" aria-label="kahux">
+  <defs>
+    <g id="kxd-letters" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M84 10v40M103 24 89 37h9l5 13"/>
+      <circle cx="130" cy="38" r="12"/>
+      <path d="M142 26v24"/>
+      <path d="M156 10v40M156 38a11 11 0 0 1 22 0v12"/>
+      <path d="M192 26v12a11 11 0 0 0 22 0M214 26v24"/>
+      <path d="M228 26l22 24M250 26l-22 24"/>
+    </g>
+  </defs>
+  <rect x="4" y="8" width="56" height="52" rx="14" fill="#2e006a"/>
+  <rect x="4" y="4" width="56" height="52" rx="14" fill="#46178f"/>
+  <g fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 14v32M45 14 30 31h10l6 15" stroke="#2e006a" transform="translate(0 3)"/>
+    <path d="M22 14v32" stroke="#ffffff"/>
+    <path d="M45 14 30 31h10l6 15" stroke="#fabc2f"/>
+  </g>
+  <use href="#kxd-letters" y="4" stroke="#46178f"/>
+  <use href="#kxd-letters" stroke="#ffffff"/>
+</svg>

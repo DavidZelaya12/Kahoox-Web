@@ -1,7 +1,7 @@
 import type { Player } from '../../data/types'
 import { correctAnswers } from '../../data/liveStats'
 import { cn } from '../../lib/cn'
-import { Icon } from '../ui/Icon'
+import { GameArt } from './GameArt'
 import { PlayerAvatar } from './PlayerAvatar'
 import { formatNumber } from '../../lib/format'
 
@@ -52,11 +52,7 @@ export function Podium({ players, questionCount, highlightId }: PodiumProps) {
             )}
           >
             {player.rank === 1 ? (
-              <Icon
-                name="crown"
-                filled
-                className="text-[28px] text-on-tertiary-container md:text-[36px]"
-              />
+              <GameArt name="crown" className="h-9 w-9 md:h-12 md:w-12" />
             ) : null}
             <PlayerAvatar
               initials={player.initials}
@@ -75,7 +71,9 @@ export function Podium({ players, questionCount, highlightId }: PodiumProps) {
             <span
               className={cn(
                 'font-display text-label-md tabular-nums',
-                player.rank === 1 ? 'text-ink-primary' : 'text-on-surface-variant',
+                player.rank === 1
+                  ? 'text-ink-primary'
+                  : 'text-on-surface-variant',
               )}
             >
               {formatNumber(player.score)} pts

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Corona">
+  <g transform="translate(0 4)" fill="#b07f00" stroke="#b07f00" stroke-width="4" stroke-linejoin="round">
+    <path d="M10 22l12 11 10-17 10 17 12-11-4 26H14z"/><circle cx="10" cy="20" r="4"/><circle cx="32" cy="13" r="4"/><circle cx="54" cy="20" r="4"/>
+  </g>
+  <g fill="#fabc2f" stroke="#fabc2f" stroke-width="4" stroke-linejoin="round">
+    <path d="M10 22l12 11 10-17 10 17 12-11-4 26H14z"/><circle cx="10" cy="20" r="4"/><circle cx="32" cy="13" r="4"/><circle cx="54" cy="20" r="4"/>
+  </g>
+  <rect x="14" y="40" width="36" height="8" rx="2" fill="#d89e00"/>
+  <circle cx="32" cy="33" r="4" fill="#e21b3c"/>
+  <circle cx="21" cy="35" r="2.5" fill="#1368ce"/>
+  <circle cx="43" cy="35" r="2.5" fill="#26890c"/>
+</svg>

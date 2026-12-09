@@ -9,6 +9,7 @@ import { getTotalPlayers, personalizeLeaderboard } from '../../data/liveStats'
 import { mockFinalLeaderboard } from '../../data/mockData'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
+import { GameArt } from '../../components/game/GameArt'
 import { clearGuestSession } from '../../lib/guest/session'
 
 const RING_RADIUS = 40
@@ -49,7 +50,7 @@ export function StudentFinalPage() {
         <section className="hidden items-end justify-between gap-6 md:flex">
           <div className="flex flex-col gap-2">
             <span className="inline-flex w-fit items-center gap-2 rounded-full bg-primary-fixed px-3 py-1 font-display text-label-sm text-on-primary-fixed uppercase">
-              <Icon name="trophy" className="text-[16px]" />
+              <GameArt name="trophy" className="h-5 w-5" />
               Podio final • {playerCount} jugadores
             </span>
             <h1 className="font-display text-display-lg text-on-surface">
@@ -67,7 +68,7 @@ export function StudentFinalPage() {
 
         <section className="flex flex-col items-center gap-6 rounded-xl bg-surface-container-low p-4 md:bg-surface-container-lowest md:p-10 md:shadow-lg">
           <h1 className="inline-flex items-center gap-2 rounded-full bg-tertiary-fixed px-4 py-1.5 font-display text-label-md text-on-tertiary-fixed uppercase md:hidden">
-            <Icon name="trophy" className="text-[16px]" />
+            <GameArt name="trophy" className="h-5 w-5" />
             Podio final • {playerCount} jugadores
           </h1>
           <Podium

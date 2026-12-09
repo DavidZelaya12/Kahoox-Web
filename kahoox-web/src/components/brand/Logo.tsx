@@ -1,59 +1,55 @@
+import markUrl from '../../assets/brand/logo-mark.svg'
+import wordmarkUrl from '../../assets/brand/logo-wordmark.svg'
+import wordmarkDarkUrl from '../../assets/brand/logo-wordmark-dark.svg'
 import { cn } from '../../lib/cn'
-import { Icon } from '../ui/Icon'
 
 type LogoSize = 'xs' | 'sm' | 'md' | 'lg'
 
 type LogoProps = {
   size?: LogoSize
+  /** `mark`: solo el icono, para cabeceras con poco espacio. */
+  variant?: 'full' | 'mark'
   className?: string
 }
 
-const markStyles: Record<LogoSize, string> = {
-  xs: 'h-8 w-8 rounded-lg',
-  sm: 'h-9 w-9 rounded-[10px]',
-  md: 'h-10 w-10 rounded-xl md:h-12 md:w-12',
-  lg: 'h-14 w-14 rounded-2xl md:h-16 md:w-16',
+const heights: Record<LogoSize, string> = {
+  xs: 'h-7 md:h-8',
+  sm: 'h-9',
+  md: 'h-10 md:h-12',
+  lg: 'h-14 md:h-16',
 }
 
-const iconStyles: Record<LogoSize, string> = {
-  xs: 'text-[20px]',
-  sm: 'text-[22px]',
-  md: 'text-[24px] md:text-[28px]',
-  lg: 'text-[30px] md:text-[34px]',
-}
+export function Logo({ size = 'md', variant = 'full', className }: LogoProps) {
+  if (variant === 'mark') {
+    return (
+      <img
+        src={markUrl}
+        alt="kahux"
+        className={cn(
+          'aspect-square w-auto shrink-0',
+          heights[size],
+          className,
+        )}
+      />
+    )
+  }
 
-const wordmarkStyles: Record<LogoSize, string> = {
-  xs: 'text-[22px]',
-  sm: 'text-[26px]',
-  md: 'text-[32px] md:text-[36px]',
-  lg: 'text-[36px] md:text-[42px]',
-}
-
-export function Logo({ size = 'md', className }: LogoProps) {
+  // El wordmark tiene una versión para cada tema; solo se ve la que toca.
   return (
-    <span
-      aria-label="kahux"
-      className={cn(
-        'inline-flex items-center gap-2 text-ink-primary md:gap-2.5',
-        className,
-      )}
-    >
-      <span
+    <span className={cn('inline-flex shrink-0', className)}>
+      <img
+        src={wordmarkUrl}
+        alt="kahux"
+        className={cn('aspect-[260/64] w-auto dark:hidden', heights[size])}
+      />
+      <img
+        src={wordmarkDarkUrl}
+        alt="kahux"
         className={cn(
-          'grid shrink-0 place-items-center bg-primary text-on-primary shadow-md',
-          markStyles[size],
+          'hidden aspect-[260/64] w-auto dark:block',
+          heights[size],
         )}
-      >
-        <Icon name="bolt" filled className={iconStyles[size]} />
-      </span>
-      <span
-        className={cn(
-          'font-display font-extrabold leading-none tracking-[-0.035em]',
-          wordmarkStyles[size],
-        )}
-      >
-        kahux
-      </span>
+      />
     </span>
   )
 }

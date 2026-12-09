@@ -15,6 +15,7 @@ import { displayTitle } from '../../lib/api/quizMapping'
 import { useGameResults, useHistorySessions } from '../../lib/api/useGames'
 import { cn } from '../../lib/cn'
 import { downloadCsv } from '../../lib/downloadCsv'
+import { GameArt } from '../../components/game/GameArt'
 import { formatNumber, pluralize } from '../../lib/format'
 
 function accuracyTone(value: number) {
@@ -176,7 +177,7 @@ export function TeacherResultsPage() {
                   variant="amber"
                   className="md:bg-primary-fixed md:text-on-primary-fixed md:uppercase"
                 >
-                  <Icon name="trophy" className="text-[16px] md:hidden" />
+                  <GameArt name="trophy" className="h-5 w-5 md:hidden" />
                   Sesión finalizada
                 </Badge>
                 <span className="font-display text-label-md text-on-primary-muted md:text-on-surface-variant">
@@ -242,9 +243,9 @@ export function TeacherResultsPage() {
                 id="podium-heading"
                 className="inline-flex items-center gap-2 font-display text-title-lg text-on-surface md:rounded-full md:bg-surface-container md:px-4 md:py-1.5 md:text-label-md md:uppercase"
               >
-                <Icon
+                <GameArt
                   name="trophy"
-                  className="hidden text-[18px] md:inline-block"
+                  className="hidden h-6 w-6 md:inline-block"
                 />
                 Podio de ganadores
               </h2>

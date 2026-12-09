@@ -1,6 +1,8 @@
 import type { Player } from '../../data/types'
 import { cn } from '../../lib/cn'
 import { Icon } from '../ui/Icon'
+import { GameArt } from './GameArt'
+import { medalFor } from './gameArtSources'
 import { formatNumber } from '../../lib/format'
 
 type LeaderboardRowProps = {
@@ -51,6 +53,7 @@ export function LeaderboardRow({
   compact = false,
 }: LeaderboardRowProps) {
   const isLeader = player.rank === 1
+  const medal = medalFor(player.rank)
 
   return (
     <li
@@ -78,11 +81,13 @@ export function LeaderboardRow({
               : 'bg-surface-container-high text-on-surface-variant',
         )}
       >
-        {isLeader ? (
+        {medal ? (
           <>
-            <Icon name="trophy" filled className="text-[24px] md:hidden" />
-            <span className="hidden md:inline">1</span>
-            <span className="sr-only md:hidden">1</span>
+            <GameArt
+              name={medal}
+              className={compact ? 'h-8 w-8' : 'h-9 w-9 md:h-12 md:w-12'}
+            />
+            <span className="sr-only">{player.rank}</span>
           </>
         ) : (
           player.rank
@@ -103,10 +108,7 @@ export function LeaderboardRow({
             </span>
           ) : null}
           {isLeader && !compact ? (
-            <Icon
-              name="trophy"
-              className="hidden shrink-0 text-[24px] text-tertiary-fixed-dim md:inline-block"
-            />
+            <GameArt name="trophy" className="hidden h-8 w-8 md:inline-block" />
           ) : null}
         </span>
         <span className="flex flex-wrap items-center gap-2 font-body text-body-sm opacity-80">

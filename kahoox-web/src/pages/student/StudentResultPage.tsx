@@ -26,26 +26,37 @@ import {
 } from '../../data/studentResults'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
+import { GameArt } from '../../components/game/GameArt'
+import type { GameArtName } from '../../components/game/gameArtSources'
 
-const heroStyles = {
+const heroStyles: Record<
+  'correct' | 'incorrect' | 'timeout',
+  {
+    container: string
+    art: GameArtName
+    iconBox: string
+    title: string
+    subtitle: string
+  }
+> = {
   correct: {
     container: 'bg-success text-on-success',
-    icon: 'check_circle',
-    iconBox: 'bg-tertiary-fixed text-on-tertiary-fixed',
+    art: 'answer-correct',
+    iconBox: 'bg-white',
     title: '¡Correcto!',
     subtitle: 'Respuesta rápida y precisa',
   },
   incorrect: {
     container: 'bg-error text-on-error',
-    icon: 'cancel',
-    iconBox: 'bg-error-container text-on-error-container',
+    art: 'answer-wrong',
+    iconBox: 'bg-white',
     title: 'Incorrecto',
     subtitle: 'La próxima será. ¡Sigue intentándolo!',
   },
   timeout: {
     container: 'bg-inverse-surface text-inverse-on-surface',
-    icon: 'timer_off',
-    iconBox: 'bg-tertiary-fixed text-on-tertiary-fixed',
+    art: 'timer-clock',
+    iconBox: 'bg-tertiary-fixed',
     title: 'Se acabó el tiempo',
     subtitle: 'No enviaste respuesta en esta pregunta',
   },
@@ -165,9 +176,9 @@ export function StudentResultPage() {
                     hero.iconBox,
                   )}
                 >
-                  <Icon
-                    name={hero.icon}
-                    className="text-[56px] md:text-[34px]"
+                  <GameArt
+                    name={hero.art}
+                    className="h-16 w-16 md:h-11 md:w-11"
                   />
                 </span>
                 <div className="flex flex-col gap-1">
@@ -193,7 +204,8 @@ export function StudentResultPage() {
 
               <div className="relative grid w-full grid-cols-1 gap-3 rounded-xl bg-white/15 p-4 sm:grid-cols-2 md:gap-6 md:bg-transparent md:p-0">
                 <div className="flex flex-col items-center gap-1 sm:items-start md:rounded-xl md:bg-black/20 md:p-7">
-                  <span className="font-display text-label-md uppercase opacity-80">
+                  <span className="inline-flex items-center gap-2 font-display text-label-md uppercase opacity-80">
+                    <GameArt name="points-bolt" className="h-6 w-6" />
                     Puntos obtenidos
                   </span>
                   <span className="font-display text-display-lg-mobile font-extrabold tabular-nums md:text-display-lg md:text-tertiary-fixed">
@@ -206,7 +218,7 @@ export function StudentResultPage() {
                     Tu posición
                   </span>
                   <span className="inline-flex items-center gap-2 font-display text-label-lg md:text-display-lg-mobile">
-                    <Icon name="trophy" className="text-[22px] md:hidden" />
+                    <GameArt name="trophy" className="h-6 w-6 md:hidden" />
                     <span className="md:hidden">Tu posición: </span>
                     {formatOrdinal(you?.rank ?? 2)} lugar
                   </span>
@@ -217,10 +229,7 @@ export function StudentResultPage() {
             <div className="grid grid-cols-2 gap-3 md:gap-6">
               <section className="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-7">
                 <span className="inline-flex items-center gap-2 font-display text-label-sm text-on-surface-variant uppercase">
-                  <Icon
-                    name="local_fire_department"
-                    className="text-[20px] text-ink-primary"
-                  />
+                  <GameArt name="streak-flame" className="h-6 w-6" />
                   Racha actual
                 </span>
                 <span className="font-display text-headline-sm text-on-surface md:text-headline-md">
@@ -234,7 +243,10 @@ export function StudentResultPage() {
               </section>
               <section className="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-7">
                 <span className="inline-flex items-center gap-2 font-display text-label-sm text-on-surface-variant uppercase">
-                  <Icon name="bolt" className="text-[20px] text-ink-secondary" />
+                  <Icon
+                    name="bolt"
+                    className="text-[20px] text-ink-secondary"
+                  />
                   Tu tiempo
                 </span>
                 <span className="font-display text-headline-sm text-on-surface tabular-nums md:text-headline-md">

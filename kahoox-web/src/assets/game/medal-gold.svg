@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Medalla de oro">
+  <path d="M18 3h11l7 20H25z" fill="#46178f" stroke="#46178f" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M46 3H35l-7 20h11z" fill="#ebddff" stroke="#ebddff" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="32" cy="44" r="17" fill="#b07f00"/>
+  <circle cx="32" cy="40" r="17" fill="#fabc2f"/>
+  <circle cx="32" cy="40" r="11" fill="#d89e00"/>
+  <path d="M29.5 36.5 33 34v12.5" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

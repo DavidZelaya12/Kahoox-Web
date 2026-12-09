@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Trofeo">
+  <g fill="none" stroke-width="5" stroke-linecap="round">
+    <path d="M17 12h-5a6 6 0 0 0 0 12h6M47 12h5a6 6 0 0 1 0 12h-6" stroke="#b07f00" transform="translate(0 3)"/>
+    <path d="M17 12h-5a6 6 0 0 0 0 12h6M47 12h5a6 6 0 0 1 0 12h-6" stroke="#fabc2f"/>
+  </g>
+  <path d="M17 7h30v15a15 15 0 0 1-30 0z" transform="translate(0 4)" fill="#b07f00" stroke="#b07f00" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M17 7h30v15a15 15 0 0 1-30 0z" fill="#fabc2f" stroke="#fabc2f" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M35 13 28 22h7l-3.5 7" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="28" y="36" width="8" height="10" fill="#d89e00"/>
+  <rect x="16" y="49" width="32" height="11" rx="4" fill="#2e006a"/>
+  <rect x="16" y="45" width="32" height="11" rx="4" fill="#46178f"/>
+</svg>

@@ -32,18 +32,11 @@ export function TeacherHeader({ active, guest = false }: TeacherHeaderProps) {
           <Link
             to={homeLink.to}
             aria-label={homeLink.label}
-            className="hidden shrink-0 rounded-lg md:inline-flex"
+            className="inline-flex shrink-0 rounded-lg"
           >
             <Logo size="xs" />
           </Link>
-          <Link
-            to={homeLink.to}
-            aria-label={homeLink.label}
-            className="rounded-lg font-display text-[22px] font-extrabold tracking-[-0.03em] text-ink-primary md:hidden"
-          >
-            kahux
-          </Link>
-          <Badge variant="purple" className="md:hidden">
+          <Badge variant="purple" className="max-[359px]:hidden md:hidden">
             Docente
           </Badge>
         </div>
