@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { AnswerTile } from '../../components/game/AnswerTile'
 import { TimerRing } from '../../components/game/TimerRing'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
@@ -8,82 +8,106 @@ import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { EditorStatus } from '../../components/quiz/EditorStatus'
 import { Icon } from '../../components/ui/Icon'
-import {
-  getSecondsLeft,
-  updateLiveRoom,
-  useLiveRoom,
-  useNow,
-} from '../../data/liveRoom'
-import { getAnswerStats } from '../../data/liveStats'
+import { Toast } from '../../components/ui/Toast'
 import { getFilledOptions } from '../../data/quizStore'
+import { toQuestion } from '../../lib/api/quizMapping'
 import { cn } from '../../lib/cn'
-import { formatNumber } from '../../lib/format'
-import { finishGameInBackground } from '../../lib/api/games'
+import { secondsUntil, useNow } from '../../lib/live/clock'
+import { useHostGame } from '../../lib/live/hostGameContext'
 
 type PendingAction = 'close' | 'finish' | null
 
 export function TeacherLivePage() {
-  const { pin = '' } = useParams()
   const navigate = useNavigate()
-  const room = useLiveRoom(pin)
-  const now = useNow()
+  const {
+    code: pin,
+    game,
+    notFound,
+    offsetMs,
+    closeQuestion: closeOnServer,
+    reveal,
+    finish,
+  } = useHostGame()
   const [pending, setPending] = useState<PendingAction>(null)
   const [leaving, setLeaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const now = useNow(game?.phase === 'question')
 
-  const question = room.quiz.questions[room.questionIndex]
-  const secondsLeft = getSecondsLeft(room, now)
-  const timeIsUp =
-    room.phase === 'question' && !room.questionClosed && secondsLeft === 0
-
-  useEffect(() => {
-    if (timeIsUp) {
-      updateLiveRoom(pin, (current) => ({ ...current, questionClosed: true }))
-    }
-  }, [timeIsUp, pin])
-
-  if (room.phase === 'waiting' || room.phase === 'closed') {
+  if (notFound) {
+    return (
+      <EditorStatus
+        kind="not-found"
+        title="No encontramos esta sala"
+        description="Puede que el código no sea correcto o que la sala se haya eliminado."
+        backTo="/docente"
+        backLabel="Volver a mis cuestionarios"
+      />
+    )
+  }
+  if (!game) return <EditorStatus kind="loading" label="Cargando partida…" />
+  if (game.phase === 'lobby') {
     return <Navigate to={`/docente/salas/${pin}/espera`} replace />
   }
-  if (room.phase === 'leaderboard' && !leaving) {
-    return <Navigate to={`/docente/salas/${pin}/clasificacion`} replace />
-  }
-  if (room.phase === 'finished' && !leaving) {
+  if (game.phase === 'finished' && !leaving) {
     return <Navigate to={`/docente/salas/${pin}/resultados`} replace />
   }
-  if (!question) {
-    return <Navigate to={`/docente/salas/${pin}/resultados`} replace />
+  if (!game.current_question) {
+    return <EditorStatus kind="loading" label="Abriendo pregunta…" />
   }
 
-  const total = room.quiz.questions.length
-  const stats = getAnswerStats(room, now)
-  const closed = room.questionClosed
+  const question = toQuestion(game.current_question, 0)
+  const questionNumber = (game.current_index ?? 0) + 1
+  const total = game.question_count
+  const secondsLeft = secondsUntil(game.deadline, offsetMs, now)
+  const closed = game.phase !== 'question'
   const options = getFilledOptions(question)
+  const counts = new Map(
+    game.option_counts.map((option) => [
+      String(option.option_id),
+      option.count,
+    ]),
+  )
+  const stats = {
+    answered: game.answered_count,
+    total: Math.max(game.participant_count, game.answered_count),
+  }
 
-  function closeQuestion() {
-    updateLiveRoom(pin, (current) => ({ ...current, questionClosed: true }))
+  function fail(message: string) {
+    setLeaving(false)
+    setError(message)
+    window.setTimeout(() => setError(null), 2600)
+  }
+
+  async function closeQuestion() {
     setPending(null)
+    try {
+      await closeOnServer()
+    } catch {
+      fail('No se pudo cerrar la pregunta. Inténtalo de nuevo.')
+    }
   }
 
-  function showLeaderboard() {
+  async function showLeaderboard() {
     setLeaving(true)
-    updateLiveRoom(pin, (current) => ({
-      ...current,
-      phase: 'leaderboard',
-      questionClosed: true,
-    }))
-    navigate(`/docente/salas/${pin}/clasificacion`)
+    try {
+      if (game?.phase !== 'reveal') await reveal()
+      navigate(`/docente/salas/${pin}/clasificacion`)
+    } catch {
+      fail('No se pudo mostrar la clasificación. Inténtalo de nuevo.')
+    }
   }
 
-  function finishGame() {
+  async function finishGame() {
+    setPending(null)
     setLeaving(true)
-    finishGameInBackground(pin)
-    updateLiveRoom(pin, (current) => ({
-      ...current,
-      phase: 'finished',
-      questionClosed: true,
-    }))
-    navigate(`/docente/salas/${pin}/resultados`)
+    try {
+      await finish()
+      navigate(`/docente/salas/${pin}/resultados`)
+    } catch {
+      fail('No se pudo finalizar la partida. Inténtalo de nuevo.')
+    }
   }
 
   return (
@@ -103,11 +127,11 @@ export function TeacherLivePage() {
                   Control en vivo · Sala {pin.slice(0, 3)} {pin.slice(3)}
                 </span>
                 <span className="font-display text-label-md text-on-surface-variant md:hidden">
-                  Pregunta {room.questionIndex + 1} de {total}
+                  Pregunta {questionNumber} de {total}
                 </span>
               </div>
               <h1 className="hidden font-display text-headline-md text-on-surface md:block">
-                Pregunta {room.questionIndex + 1} de {total}
+                Pregunta {questionNumber} de {total}
               </h1>
               <p
                 aria-live="polite"
@@ -161,7 +185,9 @@ export function TeacherLivePage() {
               >
                 <div
                   className="h-full rounded-full bg-primary transition-[width] duration-300"
-                  style={{ width: `${(stats.answered / stats.total) * 100}%` }}
+                  style={{
+                    width: `${stats.total ? (stats.answered / stats.total) * 100 : 0}%`,
+                  }}
                 />
               </div>
             </div>
@@ -170,13 +196,8 @@ export function TeacherLivePage() {
           <section className="flex flex-col gap-4 rounded-xl bg-surface-container-lowest p-6 shadow-[0_4px_0_0_var(--color-primary-shade)] md:items-center md:p-10 md:text-center md:shadow-sm">
             <div className="flex items-center justify-between gap-3">
               <Badge variant="purple" className="md:uppercase">
-                {room.quiz.subject === 'General'
-                  ? 'Selección múltiple'
-                  : room.quiz.subject}
+                Opción múltiple
               </Badge>
-              <span className="font-display text-label-md text-on-surface-variant md:hidden">
-                {formatNumber(question.points)} pts
-              </span>
             </div>
             <p className="font-display text-headline-sm text-on-surface md:max-w-4xl md:text-headline-lg">
               {question.prompt}
@@ -203,10 +224,10 @@ export function TeacherLivePage() {
                 dimmed={closed && !option.isCorrect}
                 trailing={
                   <span
-                    aria-label={`${stats.counts[option.id] ?? 0} respuestas`}
+                    aria-label={`${counts.get(option.id) ?? 0} respuestas`}
                     className="grid h-10 min-w-10 place-items-center rounded-full bg-black/15 px-2 font-display text-label-lg tabular-nums"
                   >
-                    {stats.counts[option.id] ?? 0}
+                    {counts.get(option.id) ?? 0}
                   </span>
                 }
               />
@@ -248,7 +269,7 @@ export function TeacherLivePage() {
               </Button>
               <Button
                 size="md"
-                onClick={showLeaderboard}
+                onClick={() => void showLeaderboard()}
                 disabled={leaving}
                 className={cn('min-h-14 gap-2 px-6')}
               >
@@ -266,7 +287,7 @@ export function TeacherLivePage() {
         description="Nadie más podrá responder y se mostrará la respuesta correcta."
         confirmLabel="Cerrar pregunta"
         icon="lock_clock"
-        onConfirm={closeQuestion}
+        onConfirm={() => void closeQuestion()}
         onClose={() => setPending(null)}
       />
       <ConfirmDialog
@@ -276,9 +297,11 @@ export function TeacherLivePage() {
         confirmLabel="Finalizar"
         icon="stop_circle"
         confirmVariant="danger"
-        onConfirm={finishGame}
+        onConfirm={() => void finishGame()}
         onClose={() => setPending(null)}
       />
+
+      <Toast message={error} />
 
       <TeacherFooter />
       <TeacherBottomNav active="cuestionarios" />

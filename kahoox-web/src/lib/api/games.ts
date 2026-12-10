@@ -1,5 +1,11 @@
 import { apiRequest } from './http'
-import type { GameOut, GameStatus, HostParticipantRow } from './types'
+import type {
+  GameOut,
+  GameStatus,
+  HostGameStateOut,
+  HostParticipantRow,
+  QuestionRevealOut,
+} from './types'
 
 /** Tamaño máximo de página que acepta el API. */
 export const GAMES_PAGE_SIZE = 100
@@ -16,25 +22,35 @@ export const gamesApi = {
   create: (setId: number) =>
     apiRequest<GameOut>(`/api/host/games?set_id=${setId}`, { method: 'POST' }),
 
-  participantsKey: (code: string) => `${gamePath(code)}/participants`,
-
   participants: (code: string) =>
     apiRequest<HostParticipantRow[]>(`${gamePath(code)}/participants`),
+
+  /** Estado completo en vivo: fase, pregunta actual, conteos y ranking. */
+  state: (code: string) => apiRequest<HostGameStateOut>(gamePath(code)),
 
   start: (code: string) =>
     apiRequest<GameOut>(`${gamePath(code)}/start`, { method: 'POST' }),
 
+  next: (code: string) =>
+    apiRequest<HostGameStateOut>(`${gamePath(code)}/next`, { method: 'POST' }),
+
+  closeQuestion: (code: string, questionId: number) =>
+    apiRequest<HostGameStateOut>(
+      `${gamePath(code)}/questions/${questionId}/close`,
+      { method: 'POST' },
+    ),
+
+  revealQuestion: (code: string, questionId: number) =>
+    apiRequest<QuestionRevealOut>(
+      `${gamePath(code)}/questions/${questionId}/reveal`,
+      { method: 'POST' },
+    ),
+
+  /** Cierra la sala sin jugarla (queda cancelada). */
   close: (code: string) =>
     apiRequest<GameOut>(`${gamePath(code)}/close`, { method: 'POST' }),
 
+  /** Termina una partida en curso; aparece en el historial. */
   finish: (code: string) =>
     apiRequest<GameOut>(`${gamePath(code)}/finish`, { method: 'POST' }),
-}
-
-/**
- * Marca la partida como terminada en el API sin bloquear la navegación
- * (la partida en vivo aún es mock). Un 409 significa que ya estaba cerrada.
- */
-export function finishGameInBackground(code: string) {
-  gamesApi.finish(code).catch(() => undefined)
 }

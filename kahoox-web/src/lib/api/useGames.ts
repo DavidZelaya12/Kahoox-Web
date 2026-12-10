@@ -19,24 +19,6 @@ export function useGameInfo(code: string, poll = false) {
   )
 }
 
-/** Participantes de la partida para el docente, refrescados cada 2 s. */
-export function useGameParticipants(code: string, enabled = true) {
-  return useSWR(
-    code && enabled ? gamesApi.participantsKey(code) : null,
-    () => gamesApi.participants(code),
-    { refreshInterval: POLL_MS, keepPreviousData: true },
-  )
-}
-
-/** Estado de la partida visto por el estudiante, refrescado cada 2 s. */
-export function useGuestState(code: string, token: string | null) {
-  return useSWR(
-    code && token ? [guestApi.stateKey(code), token] : null,
-    () => guestApi.state(code, token!),
-    { refreshInterval: POLL_MS, keepPreviousData: true },
-  )
-}
-
 /** Sesiones jugadas y terminadas del docente, de la más reciente a la más antigua. */
 export function useHistorySessions() {
   const { data, error, isLoading, mutate } = useSWR<GamePage>(

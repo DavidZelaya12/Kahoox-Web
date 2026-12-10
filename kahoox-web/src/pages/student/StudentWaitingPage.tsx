@@ -1,85 +1,40 @@
-import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { DemoControls } from '../../components/game/DemoControls'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
 import { buttonStyles } from '../../components/ui/buttonStyles'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Icon } from '../../components/ui/Icon'
-import {
-  getCurrentStudent,
-  startQuestion,
-  updateLiveRoom,
-  useLiveRoom,
-} from '../../data/liveRoom'
-import { guestApi } from '../../lib/api/guest'
-import { ApiError } from '../../lib/api/http'
-import { GAME_STATUS } from '../../lib/api/types'
-import { useGuestState } from '../../lib/api/useGames'
-import { clearGuestSession, getGuestSession } from '../../lib/guest/session'
+import { useGuestGame, useGuestPlayer } from '../../lib/live/guestGameContext'
 import { useOnline } from '../../lib/useOnline'
 
 export function StudentWaitingPage() {
-  const { pin = '' } = useParams()
   const navigate = useNavigate()
-  const room = useLiveRoom(pin)
-  const online = useOnline()
-  const [player] = useState(getCurrentStudent)
+  const {
+    code: pin,
+    participantCount,
+    cancelled,
+    socket,
+    leave,
+  } = useGuestGame()
+  const player = useGuestPlayer()
+  const online = useOnline() && socket === 'open'
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [leaving, setLeaving] = useState(false)
-  const [session] = useState(() => getGuestSession(pin))
-  const { data: state, error: stateError } = useGuestState(
-    pin,
-    session?.token ?? null,
-  )
-  const apiClosed =
-    (state?.status === GAME_STATUS.finished && state.question_count === 0) ||
-    (stateError instanceof ApiError && stateError.status === 404)
-  const apiFinished =
-    state?.status === GAME_STATUS.finished && state.question_count > 0
 
-  // El docente inició la partida en el API: la parte en vivo sigue en mock.
-  useEffect(() => {
-    if (state?.status === GAME_STATUS.running && room.phase === 'waiting') {
-      startQuestion(pin, 0)
-    }
-  }, [state?.status, room.phase, pin])
-
-  // Sin sesión de invitado, o el API ya no la reconoce: volver a unirse.
-  if (
-    !session ||
-    (stateError instanceof ApiError && stateError.status === 401)
-  ) {
-    return <Navigate to="/estudiante/unirse" replace />
-  }
-
-  if (room.phase === 'question' || room.phase === 'leaderboard') {
-    return <Navigate to={`/estudiante/sala/${pin}/pregunta`} replace />
-  }
-  if (room.phase === 'finished' || apiFinished) {
-    return <Navigate to={`/estudiante/sala/${pin}/clasificacion`} replace />
-  }
-
-  const playerCount = state?.participant_count ?? 1
+  const playerCount = Math.max(participantCount, 1)
 
   async function leaveRoom() {
-    if (leaving || !session) return
+    if (leaving) return
     setLeaving(true)
     try {
-      await guestApi.leave(pin, session.token)
+      await leave()
     } catch {
-      // Si la sala ya no existe o no está en espera, se sale igualmente.
+      // Si la sala ya no existe o ya terminó, se sale igualmente.
     }
-    clearGuestSession(pin)
-    updateLiveRoom(pin, (current) => ({
-      ...current,
-      joinedPlayers: current.joinedPlayers.filter(
-        (joined) => joined.id !== player.id,
-      ),
-    }))
     navigate('/estudiante/unirse')
   }
 
-  if (room.phase === 'closed' || apiClosed) {
+  if (cancelled) {
     return (
       <StudentGameLayout title="Sala cerrada" player={player}>
         <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-lg">
@@ -201,12 +156,6 @@ export function StudentWaitingPage() {
             </p>
           </div>
         </aside>
-
-        <DemoControls
-          description="Abre la sala del docente en otra pestaña para iniciar la partida, o simula el inicio aquí."
-          actionLabel="Simular inicio"
-          onAction={() => startQuestion(pin, 0)}
-        />
       </div>
 
       <ConfirmDialog

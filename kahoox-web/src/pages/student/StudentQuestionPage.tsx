@@ -1,110 +1,92 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AnswerShapeIcon } from '../../components/game/AnswerShapeIcon'
 import { answerStyles } from '../../components/game/answerStyles'
 import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Icon } from '../../components/ui/Icon'
-import {
-  getCurrentStudent,
-  getSecondsLeft,
-  updateLiveRoom,
-  useLiveRoom,
-  useNow,
-} from '../../data/liveRoom'
-import { getFilledOptions } from '../../data/quizStore'
+import { toGuestQuestion } from '../../lib/api/gameMapping'
+import { ApiError } from '../../lib/api/http'
 import { cn } from '../../lib/cn'
-import { formatNumber } from '../../lib/format'
+import { secondsUntil, useNow } from '../../lib/live/clock'
+import { useGuestGame, useGuestPlayer } from '../../lib/live/guestGameContext'
 
-const SUBMIT_DELAY_MS = 600
-const TIMEOUT_DELAY_MS = 1500
 const WARNING_SECONDS = 5
 
 export function StudentQuestionPage() {
-  const { pin = '' } = useParams()
   const navigate = useNavigate()
-  const room = useLiveRoom(pin)
-  const now = useNow()
-  const [player] = useState(getCurrentStudent)
+  const {
+    live,
+    question: apiQuestion,
+    offsetMs,
+    submitAnswer,
+    leave,
+  } = useGuestGame()
+  const player = useGuestPlayer()
+  const open = live?.phase === 'question'
+  const now = useNow(open)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [closedByServer, setClosedByServer] = useState(false)
   const [leaveOpen, setLeaveOpen] = useState(false)
 
-  const question = room.quiz.questions[room.questionIndex]
-  const secondsLeft = getSecondsLeft(room, now)
-  const answer = room.answers[player.id]
-  const alreadyAnswered = answer?.questionIndex === room.questionIndex
-  const timedOut =
-    room.phase === 'question' &&
-    !selectedId &&
-    !alreadyAnswered &&
-    secondsLeft === 0
-
-  useEffect(() => {
-    if (!timedOut) return
-    const id = window.setTimeout(
-      () => navigate(`/estudiante/sala/${pin}/resultado`, { replace: true }),
-      TIMEOUT_DELAY_MS,
+  if (!live || !apiQuestion) {
+    return (
+      <StudentGameLayout title="Pregunta en vivo" player={player}>
+        <p
+          role="status"
+          className="m-auto flex items-center gap-2 font-display text-label-lg text-on-surface-variant"
+        >
+          <Icon
+            name="progress_activity"
+            className="animate-spin text-[24px] text-ink-primary motion-reduce:animate-none"
+          />
+          Cargando pregunta…
+        </p>
+      </StudentGameLayout>
     )
-    return () => window.clearTimeout(id)
-  }, [timedOut, navigate, pin])
-
-  useEffect(() => {
-    if (!selectedId) return
-    const id = window.setTimeout(
-      () => navigate(`/estudiante/sala/${pin}/enviada`, { replace: true }),
-      SUBMIT_DELAY_MS,
-    )
-    return () => window.clearTimeout(id)
-  }, [selectedId, navigate, pin])
-
-  if (room.phase === 'waiting') {
-    return <Navigate to={`/estudiante/sala/${pin}/espera`} replace />
-  }
-  if (room.phase === 'closed') {
-    return <Navigate to={`/estudiante/sala/${pin}/espera`} replace />
-  }
-  if (room.phase === 'finished') {
-    return <Navigate to={`/estudiante/sala/${pin}/clasificacion`} replace />
-  }
-  if (room.phase === 'leaderboard' && !selectedId) {
-    return <Navigate to={`/estudiante/sala/${pin}/resultado`} replace />
-  }
-  if (alreadyAnswered && !selectedId) {
-    return <Navigate to={`/estudiante/sala/${pin}/enviada`} replace />
-  }
-  if (!question) {
-    return <Navigate to={`/estudiante/sala/${pin}/clasificacion`} replace />
   }
 
-  const total = room.quiz.questions.length
-  const options = getFilledOptions(question)
-  const ratio = secondsLeft / question.timeLimitSeconds
+  const question = toGuestQuestion(apiQuestion)
+  const questionNumber = (live.current_index ?? 0) + 1
+  const total = live.question_count
+  const secondsLeft = open
+    ? secondsUntil(apiQuestion.deadline ?? live.deadline, offsetMs, now)
+    : 0
+  const options = question.options
+  const ratio = question.timeLimitSeconds
+    ? secondsLeft / question.timeLimitSeconds
+    : 0
   const isWarning = secondsLeft > 0 && secondsLeft <= WARNING_SECONDS
-  const locked = Boolean(selectedId) || timedOut || room.questionClosed
+  const timedOut = !selectedId && (closedByServer || !open || secondsLeft === 0)
+  const locked = Boolean(selectedId) || timedOut
 
-  function choose(optionId: string) {
+  async function choose(optionId: string) {
     if (locked) return
     setSelectedId(optionId)
-    updateLiveRoom(pin, (current) => ({
-      ...current,
-      answers: {
-        ...current.answers,
-        [player.id]: {
-          questionIndex: current.questionIndex,
-          optionId,
-          answeredAt: Date.now(),
-        },
-      },
-    }))
+    setError(null)
+    try {
+      await submitAnswer(Number(optionId))
+    } catch (requestError) {
+      setSelectedId(null)
+      // 408/409: la pregunta se cerró justo antes de enviar.
+      if (
+        requestError instanceof ApiError &&
+        (requestError.status === 408 || requestError.status === 409)
+      ) {
+        setClosedByServer(true)
+        return
+      }
+      setError('No se pudo enviar tu respuesta. Toca otra vez.')
+    }
   }
 
-  function leaveRoom() {
-    updateLiveRoom(pin, (current) => ({
-      ...current,
-      joinedPlayers: current.joinedPlayers.filter(
-        (joined) => joined.id !== player.id,
-      ),
-    }))
+  async function leaveRoom() {
+    try {
+      await leave()
+    } catch {
+      // Con respuestas ya enviadas el API no deja salir: se sale igualmente.
+    }
     navigate('/estudiante/unirse')
   }
 
@@ -121,7 +103,7 @@ export function StudentQuestionPage() {
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full bg-primary-fixed px-4 py-2 font-display text-label-lg text-on-primary-fixed tabular-nums">
                 <span className="h-2 w-2 rounded-full bg-primary md:hidden" />
-                {room.questionIndex + 1} / {total}
+                {questionNumber} / {total}
               </span>
               <span className="hidden items-center gap-2 rounded-full bg-surface-container-lowest px-3 py-1.5 font-display text-label-md text-on-surface md:inline-flex">
                 <span className="h-2.5 w-2.5 rounded-full bg-error motion-safe:animate-pulse" />
@@ -163,7 +145,7 @@ export function StudentQuestionPage() {
           />
           <div className="relative flex items-center justify-between gap-3">
             <span className="rounded-lg bg-secondary-fixed px-3 py-1.5 font-display text-label-md text-on-secondary-fixed">
-              {room.quiz.subject} • {formatNumber(question.points)} pts
+              Pregunta {questionNumber} • {question.timeLimitSeconds} s
             </span>
             <span className="font-display text-label-md text-on-surface-variant md:text-label-sm md:uppercase md:tracking-widest">
               <span className="md:hidden">Elige una opción</span>
@@ -191,6 +173,15 @@ export function StudentQuestionPage() {
             ¡Se acabó el tiempo!
           </p>
         ) : null}
+        {error ? (
+          <p
+            role="alert"
+            className="flex items-center justify-center gap-2 rounded-xl bg-error-container px-4 py-4 font-display text-title-lg text-on-error-container"
+          >
+            <Icon name="error" className="text-[24px]" />
+            {error}
+          </p>
+        ) : null}
         {selectedId ? (
           <p
             role="status"
@@ -214,7 +205,7 @@ export function StudentQuestionPage() {
               <button
                 key={option.id}
                 type="button"
-                onClick={() => choose(option.id)}
+                onClick={() => void choose(option.id)}
                 disabled={locked}
                 aria-pressed={isSelected}
                 className={cn(
@@ -257,7 +248,7 @@ export function StudentQuestionPage() {
         confirmLabel="Salir"
         icon="logout"
         confirmVariant="danger"
-        onConfirm={leaveRoom}
+        onConfirm={() => void leaveRoom()}
         onClose={() => setLeaveOpen(false)}
       />
     </StudentGameLayout>

@@ -55,6 +55,12 @@ export type Player = {
   previousRank?: number
 }
 
+/** Datos mínimos de un jugador para cabeceras y avatares. */
+export type GamePlayer = Pick<
+  Player,
+  'id' | 'nickname' | 'initials' | 'avatarColor'
+>
+
 export type HistorySession = {
   id: string
   pin: string

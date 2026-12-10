@@ -1,33 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
 import { Confetti } from '../../components/game/Confetti'
-import { DemoControls } from '../../components/game/DemoControls'
-import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
-import { Icon } from '../../components/ui/Icon'
-import {
-  getCurrentStudent,
-  getSecondsLeft,
-  startQuestion,
-  updateLiveRoom,
-  useLiveRoom,
-  useNow,
-} from '../../data/liveRoom'
-import {
-  getRoundLeaderboard,
-  getTotalPlayers,
-  rankWithStudent,
-} from '../../data/liveStats'
-import {
-  computeStudentResult,
-  getStreak,
-  readStudentResults,
-  saveStudentResult,
-  STREAK_BONUS,
-} from '../../data/studentResults'
-import { cn } from '../../lib/cn'
-import { formatNumber } from '../../lib/format'
 import { GameArt } from '../../components/game/GameArt'
 import type { GameArtName } from '../../components/game/gameArtSources'
+import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
+import { Icon } from '../../components/ui/Icon'
+import { toLivePlayer } from '../../lib/api/gameMapping'
+import { cn } from '../../lib/cn'
+import { formatNumber } from '../../lib/format'
+import { useGuestGame, useGuestPlayer } from '../../lib/live/guestGameContext'
 
 const heroStyles: Record<
   'correct' | 'incorrect' | 'timeout',
@@ -67,75 +47,50 @@ function formatOrdinal(rank: number) {
 }
 
 export function StudentResultPage() {
-  const { pin = '' } = useParams()
-  const navigate = useNavigate()
-  const room = useLiveRoom(pin)
-  const now = useNow(500)
-  const [player] = useState(getCurrentStudent)
-  const [shownIndex] = useState(room.questionIndex)
-  const [history] = useState(() => readStudentResults(pin))
-  const [result] = useState(() =>
-    computeStudentResult(room, player.id, room.questionIndex, history),
-  )
+  const {
+    code: pin,
+    title,
+    live,
+    me,
+    answers,
+    reveal,
+    leaderboard: rows,
+    participantCount,
+  } = useGuestGame()
+  const player = useGuestPlayer()
   const [burst, setBurst] = useState(0)
 
-  const questionStillOpen =
-    room.phase === 'question' &&
-    room.questionIndex === shownIndex &&
-    !room.questionClosed &&
-    getSecondsLeft(room, now) > 0
-  const advanced =
-    room.phase === 'question' && room.questionIndex !== shownIndex
-
-  useEffect(() => {
-    saveStudentResult(pin, result)
-  }, [pin, result])
-
-  useEffect(() => {
-    if (advanced) {
-      navigate(`/estudiante/sala/${pin}/pregunta`, { replace: true })
-    }
-  }, [advanced, navigate, pin])
-
-  if (room.phase === 'waiting' || room.phase === 'closed') {
-    return <Navigate to={`/estudiante/sala/${pin}/espera`} replace />
-  }
-  if (room.phase === 'finished') {
-    return <Navigate to={`/estudiante/sala/${pin}/clasificacion`} replace />
-  }
-  if (questionStillOpen) {
-    return <Navigate to={`/estudiante/sala/${pin}/pregunta`} replace />
+  const questionId = live?.current_question_id ?? null
+  const answer = questionId !== null ? answers[questionId] : undefined
+  const revealedHere = reveal && reveal.questionId === questionId
+  const isCorrect = answer?.result
+    ? answer.result.is_correct
+    : Boolean(
+        revealedHere &&
+        reveal.correctOptionIds.includes(answer?.optionId ?? -1),
+      )
+  const result = {
+    status: !answer
+      ? ('timeout' as const)
+      : isCorrect
+        ? ('correct' as const)
+        : ('incorrect' as const),
+    points: answer?.result?.points_awarded ?? 0,
+    seconds: answer?.elapsedMs != null ? answer.elapsedMs / 1000 : null,
   }
 
-  const total = room.quiz.questions.length
-  const isLast = shownIndex + 1 >= total
+  const shownIndex = live?.current_index ?? 0
+  const total = live?.question_count ?? 0
   const hero = heroStyles[result.status]
-  const allResults = [
-    ...history.filter((item) => item.questionIndex !== result.questionIndex),
-    result,
-  ]
-  const streak = getStreak(allResults)
-  const totalPoints = allResults.reduce((sum, item) => sum + item.points, 0)
-  const leaderboard = rankWithStudent(
-    getRoundLeaderboard(room, shownIndex + 1),
-    player,
-    totalPoints,
-  )
-  const you = leaderboard.find((item) => item.id === player.id)
+  const streak = me?.streak ?? answer?.result?.streak_after ?? 0
+  const leaderboard = rows.map(toLivePlayer)
+  const youId = String(player.id)
+  const you = leaderboard.find((item) => item.id === youId)
+  const yourRank = me?.rank ?? you?.rank
   const leader = leaderboard[0]
   const top3 = leaderboard.slice(0, 3)
   const gap =
     you && leader && you.id !== leader.id ? leader.score - you.score : 0
-  const streakBonus =
-    result.status === 'correct' ? Math.max(streak - 1, 0) * STREAK_BONUS : 0
-
-  function simulateNext() {
-    if (isLast) {
-      updateLiveRoom(pin, (current) => ({ ...current, phase: 'finished' }))
-      return
-    }
-    startQuestion(pin, shownIndex + 1)
-  }
 
   return (
     <StudentGameLayout title="Resultado de pregunta" player={player}>
@@ -144,7 +99,7 @@ export function StudentResultPage() {
         <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-primary-fixed px-4 py-1.5 font-display text-label-md text-on-primary-fixed uppercase">
-              {room.quiz.title}
+              {title}
             </span>
             <span className="font-display text-label-lg text-on-surface-variant">
               PIN: {pin.slice(0, 3)} {pin.slice(3)}
@@ -152,7 +107,8 @@ export function StudentResultPage() {
           </div>
           <span className="inline-flex items-center gap-2 rounded-full bg-surface-container px-4 py-1.5 font-display text-label-md text-on-surface">
             <span className="h-2 w-2 rounded-full bg-primary" />
-            En vivo · {getTotalPlayers(room)} estudiantes
+            En vivo · {Math.max(participantCount, leaderboard.length)}{' '}
+            estudiantes
           </span>
         </div>
 
@@ -220,7 +176,7 @@ export function StudentResultPage() {
                   <span className="inline-flex items-center gap-2 font-display text-label-lg md:text-display-lg-mobile">
                     <GameArt name="trophy" className="h-6 w-6 md:hidden" />
                     <span className="md:hidden">Tu posición: </span>
-                    {formatOrdinal(you?.rank ?? 2)} lugar
+                    {yourRank ? `${formatOrdinal(yourRank)} lugar` : '—'}
                   </span>
                 </div>
               </div>
@@ -236,8 +192,8 @@ export function StudentResultPage() {
                   {streak} {streak === 1 ? 'seguida' : 'seguidas'}
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant">
-                  {streakBonus > 0
-                    ? `+${streakBonus} pts extra`
+                  {streak > 1
+                    ? '¡Sigue así para sumar más!'
                     : 'Acierta para sumar bonus'}
                 </span>
               </section>
@@ -255,9 +211,9 @@ export function StudentResultPage() {
                     : `${result.seconds.toFixed(1).replace('.', ',')} seg`}
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant">
-                  {result.seconds !== null && result.seconds < 5
-                    ? 'Top 10 % de la clase'
-                    : 'Sigue practicando'}
+                  {result.seconds !== null
+                    ? 'Desde que se abrió la pregunta'
+                    : 'Sin respuesta en esta pregunta'}
                 </span>
               </section>
             </div>
@@ -285,7 +241,7 @@ export function StudentResultPage() {
             </div>
             <ol className="flex flex-col gap-2 md:gap-4">
               {top3.map((item) => {
-                const isYou = item.id === player.id
+                const isYou = item.id === youId
                 return (
                   <li
                     key={item.id}
@@ -357,12 +313,6 @@ export function StudentResultPage() {
             </div>
           </section>
         </div>
-
-        <DemoControls
-          description="El docente avanza la partida desde su pestaña. También puedes simularlo aquí."
-          actionLabel={isLast ? 'Simular final' : 'Simular siguiente pregunta'}
-          onAction={simulateNext}
-        />
       </div>
     </StudentGameLayout>
   )

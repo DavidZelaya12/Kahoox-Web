@@ -1,9 +1,15 @@
 import { apiRequest } from './http'
 import type {
+  AnswerIn,
+  AnswerOut,
   GamePublicOut,
   GameStateOut,
+  GuestAnswerResultOut,
+  GuestQuestionOut,
+  GuestSummaryOut,
   JoinIn,
   JoinOut,
+  LeaderboardPage,
   OkOut,
 } from './types'
 
@@ -24,10 +30,36 @@ export const guestApi = {
       body: payload,
     }),
 
-  stateKey: (code: string) => `${gamePath(code)}/state`,
-
   state: (code: string, token: string) =>
     apiRequest<GameStateOut>(`${gamePath(code)}/state`, {
+      headers: bearer(token),
+    }),
+
+  currentQuestion: (code: string, token: string) =>
+    apiRequest<GuestQuestionOut>(`${gamePath(code)}/questions/current`, {
+      headers: bearer(token),
+    }),
+
+  answer: (code: string, token: string, payload: AnswerIn) =>
+    apiRequest<AnswerOut>(`${gamePath(code)}/answers`, {
+      method: 'POST',
+      body: payload,
+      headers: bearer(token),
+    }),
+
+  answerResult: (code: string, token: string, questionId: number) =>
+    apiRequest<GuestAnswerResultOut>(
+      `${gamePath(code)}/answers/${questionId}`,
+      { headers: bearer(token) },
+    ),
+
+  summary: (code: string, token: string) =>
+    apiRequest<GuestSummaryOut>(`${gamePath(code)}/summary`, {
+      headers: bearer(token),
+    }),
+
+  leaderboard: (code: string, token: string) =>
+    apiRequest<LeaderboardPage>(`${gamePath(code)}/leaderboard?page_size=100`, {
       headers: bearer(token),
     }),
 

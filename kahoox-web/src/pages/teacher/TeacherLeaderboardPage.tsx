@@ -1,70 +1,70 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { LeaderboardRow } from '../../components/game/LeaderboardRow'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
 import { TeacherHeader } from '../../components/layout/TeacherHeader'
 import { Button } from '../../components/ui/Button'
+import { EditorStatus } from '../../components/quiz/EditorStatus'
 import { Icon } from '../../components/ui/Icon'
-import { startQuestion, updateLiveRoom, useLiveRoom } from '../../data/liveRoom'
-import {
-  getAnswerStats,
-  getQuestionAccuracy,
-  getRoundLeaderboard,
-} from '../../data/liveStats'
-import { finishGameInBackground } from '../../lib/api/games'
+import { Toast } from '../../components/ui/Toast'
+import { questionAccuracy, toLivePlayer } from '../../lib/api/gameMapping'
+import { useHostGame } from '../../lib/live/hostGameContext'
 
 const TOP_COUNT = 5
 const RING_RADIUS = 42
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
 export function TeacherLeaderboardPage() {
-  const { pin = '' } = useParams()
   const navigate = useNavigate()
-  const room = useLiveRoom(pin)
+  const { code: pin, game, next, finish } = useHostGame()
   const [leaving, setLeaving] = useState(false)
-  const [openedAt] = useState(() => Date.now())
+  const [error, setError] = useState<string | null>(null)
 
+  if (!game)
+    return <EditorStatus kind="loading" label="Cargando clasificación…" />
   if (!leaving) {
-    if (room.phase === 'waiting' || room.phase === 'closed') {
+    if (game.phase === 'lobby') {
       return <Navigate to={`/docente/salas/${pin}/espera`} replace />
     }
-    if (room.phase === 'question') {
+    if (game.phase === 'question' || game.phase === 'closed') {
       return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
     }
-    if (room.phase === 'finished') {
+    if (game.phase === 'finished') {
       return <Navigate to={`/docente/salas/${pin}/resultados`} replace />
     }
   }
 
-  const total = room.quiz.questions.length
-  const questionNumber = room.questionIndex + 1
+  const total = game.question_count
+  const questionNumber = (game.current_index ?? 0) + 1
   const isLast = questionNumber >= total
-  const stats = getAnswerStats(room, openedAt)
-  const accuracy =
-    getQuestionAccuracy(room.quiz.questions)[room.questionIndex]?.accuracy ?? 0
-  const leaderboard = getRoundLeaderboard(room, questionNumber).slice(
-    0,
-    TOP_COUNT,
-  )
+  const accuracy = questionAccuracy(game.option_counts)
+  const leaderboard = game.leaderboard.slice(0, TOP_COUNT).map(toLivePlayer)
   const climber = [...leaderboard].sort(
     (a, b) =>
       (b.previousRank ?? b.rank) -
       b.rank -
       ((a.previousRank ?? a.rank) - a.rank),
   )[0]
-  const climb = (climber.previousRank ?? climber.rank) - climber.rank
+  const climb = climber
+    ? (climber.previousRank ?? climber.rank) - climber.rank
+    : 0
 
-  function goNext() {
+  async function goNext() {
     setLeaving(true)
-    if (isLast) {
-      finishGameInBackground(pin)
-      updateLiveRoom(pin, (current) => ({ ...current, phase: 'finished' }))
-      navigate(`/docente/salas/${pin}/resultados`)
-      return
+    setError(null)
+    try {
+      if (isLast) {
+        await finish()
+        navigate(`/docente/salas/${pin}/resultados`)
+        return
+      }
+      await next()
+      navigate(`/docente/salas/${pin}/en-vivo`)
+    } catch {
+      setLeaving(false)
+      setError('No se pudo continuar. Inténtalo de nuevo.')
     }
-    startQuestion(pin, room.questionIndex + 1)
-    navigate(`/docente/salas/${pin}/en-vivo`)
   }
 
   return (
@@ -80,7 +80,7 @@ export function TeacherLeaderboardPage() {
                   <span className="h-2 w-2 rounded-full bg-error motion-safe:animate-pulse" />
                   En vivo
                 </span>
-                Pregunta {questionNumber} de {total} • {room.quiz.subject}
+                Pregunta {questionNumber} de {total} • {game.question_set_title}
               </span>
               <h1 className="font-display text-headline-lg-mobile text-on-surface md:text-display-lg">
                 Clasificación actual
@@ -91,17 +91,17 @@ export function TeacherLeaderboardPage() {
                 <Icon name="groups" className="text-[24px] text-ink-primary" />
                 <span className="flex flex-col">
                   <span className="hidden font-display text-label-sm text-on-surface-variant uppercase md:block">
-                    Participantes
+                    Respondieron
                   </span>
                   <span className="font-display text-label-lg md:text-headline-sm">
-                    {stats.answered} / {stats.total}
-                    <span className="md:hidden"> participantes</span>
+                    {game.answered_count} / {game.participant_count}
+                    <span className="md:hidden"> respondieron</span>
                   </span>
                 </span>
               </div>
               <Button
                 size="md"
-                onClick={goNext}
+                onClick={() => void goNext()}
                 disabled={leaving}
                 className="min-h-14 gap-2 px-8"
               >
@@ -176,7 +176,7 @@ export function TeacherLeaderboardPage() {
                 </div>
               </section>
 
-              {climb > 0 ? (
+              {climber && climb > 0 ? (
                 <section className="hidden flex-col gap-2 rounded-xl bg-secondary-fixed p-8 text-on-secondary-fixed lg:flex">
                   <span className="inline-flex items-center gap-2 font-display text-label-md uppercase">
                     <Icon
@@ -210,15 +210,23 @@ export function TeacherLeaderboardPage() {
                   Puntuación acumulada
                 </span>
               </div>
-              <ol className="flex flex-col gap-3 md:gap-4">
-                {leaderboard.map((player) => (
-                  <LeaderboardRow key={player.id} player={player} />
-                ))}
-              </ol>
+              {leaderboard.length > 0 ? (
+                <ol className="flex flex-col gap-3 md:gap-4">
+                  {leaderboard.map((player) => (
+                    <LeaderboardRow key={player.id} player={player} />
+                  ))}
+                </ol>
+              ) : (
+                <p className="rounded-xl bg-surface-container-lowest p-6 text-center font-body text-body-md text-on-surface-variant shadow-sm">
+                  No quedan estudiantes en la sala.
+                </p>
+              )}
             </section>
           </div>
         </div>
       </main>
+
+      <Toast message={error} />
 
       <TeacherFooter />
       <TeacherBottomNav active="cuestionarios" />

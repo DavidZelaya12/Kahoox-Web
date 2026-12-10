@@ -282,7 +282,6 @@ export function TeacherAccountPage() {
 
   async function handleLogout() {
     await logout()
-    sessionStorage.removeItem('mockTeacherRoom')
     navigate('/')
   }
 

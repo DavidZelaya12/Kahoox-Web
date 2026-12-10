@@ -1,5 +1,5 @@
 import type { Player } from '../../data/types'
-import { correctAnswers } from '../../data/liveStats'
+import { correctAnswers } from '../../lib/api/gameMapping'
 import { cn } from '../../lib/cn'
 import { GameArt } from './GameArt'
 import { PlayerAvatar } from './PlayerAvatar'

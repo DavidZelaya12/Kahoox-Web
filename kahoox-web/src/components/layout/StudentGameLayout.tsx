@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { JoinedPlayer } from '../../data/liveRoom'
+import type { GamePlayer } from '../../data/types'
 import { cn } from '../../lib/cn'
 import { useOnline } from '../../lib/useOnline'
 import { ConnectionLostState } from '../states/ErrorStates'
@@ -9,7 +9,7 @@ import { StudentHeader } from './StudentHeader'
 
 type StudentGameLayoutProps = {
   title: string
-  player: JoinedPlayer
+  player: GamePlayer
   onBack?: () => void
   decorated?: boolean
   className?: string

@@ -1,46 +1,37 @@
-import { useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { GameArt } from '../../components/game/GameArt'
 import { Podium } from '../../components/game/Podium'
 import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
-import { getCurrentStudent, useLiveRoom } from '../../data/liveRoom'
-import { getTotalPlayers, personalizeLeaderboard } from '../../data/liveStats'
-import { mockFinalLeaderboard } from '../../data/mockData'
+import { toResultPlayer } from '../../lib/api/gameMapping'
 import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
-import { GameArt } from '../../components/game/GameArt'
 import { clearGuestSession } from '../../lib/guest/session'
+import { useGuestGame, useGuestPlayer } from '../../lib/live/guestGameContext'
 
 const RING_RADIUS = 40
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
 export function StudentFinalPage() {
-  const { pin = '' } = useParams()
   const navigate = useNavigate()
-  const room = useLiveRoom(pin)
-  const [player] = useState(getCurrentStudent)
+  const {
+    code: pin,
+    title,
+    live,
+    leaderboard: rows,
+    participantCount,
+  } = useGuestGame()
+  const player = useGuestPlayer()
 
-  if (room.phase === 'waiting' || room.phase === 'closed') {
-    return <Navigate to={`/estudiante/sala/${pin}/espera`} replace />
-  }
-  if (room.phase === 'question') {
-    return <Navigate to={`/estudiante/sala/${pin}/pregunta`} replace />
-  }
-  if (room.phase === 'leaderboard') {
-    return <Navigate to={`/estudiante/sala/${pin}/resultado`} replace />
-  }
-
-  // Mismo ranking que ve el docente; el estudiante ocupa el puesto de Sofía M.
-  const leaderboard = personalizeLeaderboard(mockFinalLeaderboard, player)
+  const questionCount = live?.question_count ?? 0
+  const leaderboard = rows.map((row) => toResultPlayer(row, questionCount))
   const you = leaderboard.find((item) => item.id === player.id)
-  const questionCount = room.quiz.questions.length
-  const playerCount = getTotalPlayers(room)
+  const playerCount = Math.max(participantCount, leaderboard.length)
 
   function goHome() {
-    sessionStorage.removeItem('mockStudentPlayer')
-    sessionStorage.removeItem(`mockStudentResults:${pin}`)
     clearGuestSession(pin)
+    sessionStorage.removeItem(`kahux.guestAnswers:${pin}`)
     navigate('/')
   }
 
@@ -57,7 +48,7 @@ export function StudentFinalPage() {
               Clasificación final
             </h1>
             <p className="font-body text-body-lg text-on-surface-variant">
-              Cuestionario en vivo • {room.quiz.title}
+              Cuestionario en vivo • {title}
             </p>
           </div>
           <Button size="md" onClick={goHome} className="min-h-12 gap-2 px-8">

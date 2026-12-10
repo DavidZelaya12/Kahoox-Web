@@ -2,6 +2,8 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { RequireTeacher } from './components/auth/RequireTeacher'
 import { Icon } from './components/ui/Icon'
+import { GuestGameProvider } from './lib/live/GuestGameProvider'
+import { HostGameProvider } from './lib/live/HostGameProvider'
 import { LandingPage } from './pages/LandingPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 
@@ -143,18 +145,12 @@ function App() {
             path="/docente/cuestionarios/:quizId/preguntas/:questionId"
             element={<QuestionEditorRoute />}
           />
-          <Route
-            path="/docente/salas/:pin/espera"
-            element={<TeacherLobbyPage />}
-          />
-          <Route
-            path="/docente/salas/:pin/en-vivo"
-            element={<TeacherLivePage />}
-          />
-          <Route
-            path="/docente/salas/:pin/clasificacion"
-            element={<TeacherLeaderboardPage />}
-          />
+          {/* Un solo WebSocket para toda la partida en vivo del docente. */}
+          <Route path="/docente/salas/:pin" element={<HostGameProvider />}>
+            <Route path="espera" element={<TeacherLobbyPage />} />
+            <Route path="en-vivo" element={<TeacherLivePage />} />
+            <Route path="clasificacion" element={<TeacherLeaderboardPage />} />
+          </Route>
           <Route
             path="/docente/salas/:pin/resultados"
             element={<TeacherResultsPage />}
@@ -166,26 +162,14 @@ function App() {
           path="/estudiante/sala/:pin/perfil"
           element={<StudentProfilePage />}
         />
-        <Route
-          path="/estudiante/sala/:pin/espera"
-          element={<StudentWaitingPage />}
-        />
-        <Route
-          path="/estudiante/sala/:pin/pregunta"
-          element={<StudentQuestionPage />}
-        />
-        <Route
-          path="/estudiante/sala/:pin/enviada"
-          element={<StudentSubmittedPage />}
-        />
-        <Route
-          path="/estudiante/sala/:pin/resultado"
-          element={<StudentResultPage />}
-        />
-        <Route
-          path="/estudiante/sala/:pin/clasificacion"
-          element={<StudentFinalPage />}
-        />
+        {/* El proveedor lleva al alumno a la pantalla de cada fase. */}
+        <Route path="/estudiante/sala/:pin" element={<GuestGameProvider />}>
+          <Route path="espera" element={<StudentWaitingPage />} />
+          <Route path="pregunta" element={<StudentQuestionPage />} />
+          <Route path="enviada" element={<StudentSubmittedPage />} />
+          <Route path="resultado" element={<StudentResultPage />} />
+          <Route path="clasificacion" element={<StudentFinalPage />} />
+        </Route>
         {import.meta.env.DEV ? (
           <Route path="/dev/estados" element={<ErrorStatesPage />} />
         ) : null}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { PlayerAvatar } from '../../components/game/PlayerAvatar'
 import { TeacherBottomNav } from '../../components/layout/TeacherBottomNav'
 import { TeacherFooter } from '../../components/layout/TeacherFooter'
@@ -11,12 +11,9 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EditorStatus } from '../../components/quiz/EditorStatus'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
-import { startQuestion, updateLiveRoom, useLiveRoom } from '../../data/liveRoom'
-import { gamesApi } from '../../lib/api/games'
-import { ApiError } from '../../lib/api/http'
 import { GAME_STATUS } from '../../lib/api/types'
-import { useGameInfo, useGameParticipants } from '../../lib/api/useGames'
 import { cn } from '../../lib/cn'
+import { useHostGame } from '../../lib/live/hostGameContext'
 
 const TOAST_DURATION_MS = 2600
 const MOBILE_VISIBLE_PLAYERS = 15
@@ -26,17 +23,22 @@ function formatPin(pin: string) {
 }
 
 export function TeacherLobbyPage() {
-  const { pin = '' } = useParams()
   const navigate = useNavigate()
-  const room = useLiveRoom(pin)
+  const {
+    code: pin,
+    game,
+    notFound,
+    loadError,
+    cancelled,
+    start,
+    closeRoom: closeGame,
+  } = useHostGame()
   const [toast, setToast] = useState<string | null>(null)
   const [closeOpen, setCloseOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState<'start' | 'close' | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
-  const { data: info, error: infoError } = useGameInfo(pin, true)
-  const isLobby = info?.status === GAME_STATUS.lobby
-  const { data: participants } = useGameParticipants(pin, isLobby)
+  const participants = game?.leaderboard
   // Los que entran después de abrir la sala se marcan como “Nuevo”.
   const [initialIds, setInitialIds] = useState<Set<number> | null>(null)
   if (participants && initialIds === null) {
@@ -45,18 +47,14 @@ export function TeacherLobbyPage() {
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
 
-  // La partida ya empezó en el API (p. ej. otra pestaña): arranca el mock.
-  useEffect(() => {
-    if (info?.status === GAME_STATUS.running && room.phase === 'waiting') {
-      startQuestion(pin, 0)
-    }
-  }, [info?.status, room.phase, pin])
-
-  if (room.phase === 'question' || room.phase === 'leaderboard') {
+  if (game && game.status === GAME_STATUS.running) {
     return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
   }
+  if (game && game.status === GAME_STATUS.finished && !cancelled) {
+    return <Navigate to={`/docente/salas/${pin}/resultados`} replace />
+  }
 
-  if (infoError instanceof ApiError && infoError.status === 404) {
+  if (notFound) {
     return (
       <EditorStatus
         kind="not-found"
@@ -67,8 +65,8 @@ export function TeacherLobbyPage() {
       />
     )
   }
-  if (!info) {
-    return infoError ? (
+  if (!game) {
+    return loadError ? (
       <EditorStatus
         kind="error"
         title="No pudimos cargar la sala"
@@ -111,8 +109,7 @@ export function TeacherLobbyPage() {
     if (busy) return
     setBusy('start')
     try {
-      await gamesApi.start(pin)
-      startQuestion(pin, 0)
+      await start()
       navigate(`/docente/salas/${pin}/en-vivo`)
     } catch {
       setBusy(null)
@@ -124,26 +121,17 @@ export function TeacherLobbyPage() {
     if (busy) return
     setBusy('close')
     try {
-      await gamesApi.close(pin)
-    } catch (error) {
-      // 409: ya estaba terminada; se cierra igual en local.
-      if (!(error instanceof ApiError && error.status === 409)) {
-        setBusy(null)
-        setCloseOpen(false)
-        showToast('No se pudo cerrar la sala. Inténtalo de nuevo.')
-        return
-      }
+      await closeGame()
+    } catch {
+      setBusy(null)
+      setCloseOpen(false)
+      showToast('No se pudo cerrar la sala. Inténtalo de nuevo.')
+      return
     }
-    updateLiveRoom(pin, (current) => ({ ...current, phase: 'closed' }))
-    sessionStorage.removeItem('mockTeacherRoom')
     navigate('/docente')
   }
 
-  if (
-    info.status === GAME_STATUS.finished ||
-    room.phase === 'closed' ||
-    room.phase === 'finished'
-  ) {
+  if (cancelled) {
     return (
       <div className="flex min-h-svh flex-col bg-surface">
         <TeacherHeader active="cuestionarios" />
@@ -151,9 +139,7 @@ export function TeacherLobbyPage() {
           <div className="flex max-w-md flex-col items-center gap-3 rounded-xl bg-surface-container-lowest p-8 text-center shadow-sm">
             <Icon name="door_front" className="text-[40px] text-ink-primary" />
             <h1 className="font-display text-headline-sm text-on-surface">
-              {room.phase === 'finished'
-                ? 'Esta partida ya terminó'
-                : 'Esta sala está cerrada'}
+              Esta sala está cerrada
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant">
               Inicia una sala nueva desde tus cuestionarios.
@@ -192,7 +178,7 @@ export function TeacherLobbyPage() {
                 </span>
               </div>
               <h1 className="font-display text-headline-lg-mobile text-on-primary md:text-display-lg">
-                {info.title}
+                {game.question_set_title}
               </h1>
               <p className="hidden font-body text-body-lg text-on-primary-muted md:block">
                 Pide a tus estudiantes que entren en{' '}

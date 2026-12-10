@@ -1,46 +1,18 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
 import { Icon } from '../../components/ui/Icon'
-import {
-  getCurrentStudent,
-  getSecondsLeft,
-  useLiveRoom,
-  useNow,
-} from '../../data/liveRoom'
+import { secondsUntil, useNow } from '../../lib/live/clock'
+import { useGuestGame, useGuestPlayer } from '../../lib/live/guestGameContext'
 
 export function StudentSubmittedPage() {
-  const { pin = '' } = useParams()
-  const navigate = useNavigate()
-  const room = useLiveRoom(pin)
-  const now = useNow()
-  const [player] = useState(getCurrentStudent)
+  const { code: pin, live, question, offsetMs } = useGuestGame()
+  const player = useGuestPlayer()
+  const open = live?.phase === 'question'
+  const now = useNow(open)
 
-  const question = room.quiz.questions[room.questionIndex]
-  const secondsLeft = getSecondsLeft(room, now)
-  const answer = room.answers[player.id]
-  const answeredCurrent = answer?.questionIndex === room.questionIndex
-  const questionOver =
-    room.phase === 'leaderboard' ||
-    (room.phase === 'question' && secondsLeft === 0)
-
-  useEffect(() => {
-    if (questionOver && answeredCurrent) {
-      navigate(`/estudiante/sala/${pin}/resultado`, { replace: true })
-    }
-  }, [questionOver, answeredCurrent, navigate, pin])
-
-  if (room.phase === 'waiting' || room.phase === 'closed') {
-    return <Navigate to={`/estudiante/sala/${pin}/espera`} replace />
-  }
-  if (room.phase === 'finished') {
-    return <Navigate to={`/estudiante/sala/${pin}/clasificacion`} replace />
-  }
-  if (!answeredCurrent) {
-    return <Navigate to={`/estudiante/sala/${pin}/pregunta`} replace />
-  }
-
-  const totalSeconds = question?.timeLimitSeconds ?? 1
+  const secondsLeft = open
+    ? secondsUntil(question?.deadline ?? live?.deadline, offsetMs, now)
+    : 0
+  const totalSeconds = question?.time_limit_seconds ?? 1
   const ratio = secondsLeft / totalSeconds
 
   return (
@@ -104,7 +76,10 @@ export function StudentSubmittedPage() {
           </div>
 
           <p className="relative hidden items-center gap-2 font-body text-body-md text-on-surface-variant md:flex">
-            <Icon name="verified_user" className="text-[20px] text-ink-primary" />
+            <Icon
+              name="verified_user"
+              className="text-[20px] text-ink-primary"
+            />
             Tu respuesta está segura. Los resultados aparecerán pronto.
           </p>
         </section>

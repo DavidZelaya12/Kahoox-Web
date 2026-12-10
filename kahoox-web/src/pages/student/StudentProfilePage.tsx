@@ -4,9 +4,7 @@ import { StudentFooter } from '../../components/layout/StudentFooter'
 import { StudentHeader } from '../../components/layout/StudentHeader'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
-import { updateLiveRoom } from '../../data/liveRoom'
-import { mockNicknameSuggestions } from '../../data/mockData'
-import type { Player } from '../../data/types'
+import { nicknameSuggestions } from '../../data/nicknames'
 import { guestApi } from '../../lib/api/guest'
 import { ApiError } from '../../lib/api/http'
 import { cn } from '../../lib/cn'
@@ -136,32 +134,9 @@ export function StudentProfilePage() {
       participantId: joined.participant_id,
       nickname: joined.nickname,
       token: joined.token,
+      avatarColor: joined.avatar_color,
     })
 
-    const player: Player = {
-      id: String(joined.participant_id),
-      nickname: joined.nickname,
-      initials: getInitials(cleanNickname),
-      avatarColor: selectedColor.value,
-      score: 0,
-      streak: 0,
-      accuracy: 0,
-      rank: 0,
-    }
-
-    sessionStorage.setItem('mockStudentPlayer', JSON.stringify(player))
-    updateLiveRoom(roomPin, (room) => ({
-      ...room,
-      joinedPlayers: [
-        ...room.joinedPlayers,
-        {
-          id: player.id,
-          nickname: player.nickname,
-          initials: player.initials,
-          avatarColor: player.avatarColor,
-        },
-      ],
-    }))
     navigate(`/estudiante/sala/${roomPin}/espera`)
   }
 
@@ -352,7 +327,7 @@ export function StudentProfilePage() {
                 </span>
 
                 <div className="flex flex-wrap gap-2">
-                  {mockNicknameSuggestions.map((suggestion, index) => (
+                  {nicknameSuggestions.map((suggestion, index) => (
                     <button
                       key={suggestion}
                       type="button"

@@ -1,4 +1,4 @@
-import type { JoinedPlayer } from '../../data/liveRoom'
+import type { GamePlayer } from '../../data/types'
 import { Logo } from '../brand/Logo'
 import { PlayerAvatar } from '../game/PlayerAvatar'
 import { Icon } from '../ui/Icon'
@@ -6,7 +6,7 @@ import { ThemeToggle } from '../ui/ThemeToggle'
 
 type StudentGameHeaderProps = {
   title: string
-  player: JoinedPlayer
+  player: GamePlayer
   onBack?: () => void
 }
 

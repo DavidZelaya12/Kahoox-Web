@@ -7,12 +7,16 @@ import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Icon } from '../../components/ui/Icon'
-import { useLiveRoom } from '../../data/liveRoom'
-import { correctAnswers } from '../../data/liveStats'
+import { correctAnswers } from '../../lib/api/gameMapping'
 import { toQuestionAccuracy, toResultPlayer } from '../../lib/api/gameMapping'
 import { ApiError } from '../../lib/api/http'
 import { displayTitle } from '../../lib/api/quizMapping'
-import { useGameResults, useHistorySessions } from '../../lib/api/useGames'
+import { GAME_STATUS } from '../../lib/api/types'
+import {
+  useGameInfo,
+  useGameResults,
+  useHistorySessions,
+} from '../../lib/api/useGames'
 import { cn } from '../../lib/cn'
 import { downloadCsv } from '../../lib/downloadCsv'
 import { GameArt } from '../../components/game/GameArt'
@@ -101,14 +105,15 @@ function ResultsStatus(props: ResultsStatusProps) {
 
 export function TeacherResultsPage() {
   const { pin = '' } = useParams()
-  const room = useLiveRoom(pin)
+  const { data: info } = useGameInfo(pin)
   const liveInProgress =
-    room.phase === 'question' || room.phase === 'leaderboard'
+    info?.status === GAME_STATUS.lobby || info?.status === GAME_STATUS.running
   const { data: results, error, mutate } = useGameResults(pin, !liveInProgress)
   const { sessions } = useHistorySessions()
 
   if (liveInProgress) {
-    return <Navigate to={`/docente/salas/${pin}/en-vivo`} replace />
+    const screen = info.status === GAME_STATUS.lobby ? 'espera' : 'en-vivo'
+    return <Navigate to={`/docente/salas/${pin}/${screen}`} replace />
   }
   if (error instanceof ApiError && error.status === 404) {
     return (

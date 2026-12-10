@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
 import {
   ConnectionLostState,
@@ -7,12 +6,20 @@ import {
   TimeoutState,
 } from '../../components/states/ErrorStates'
 import { Icon } from '../../components/ui/Icon'
-import { getCurrentStudent } from '../../data/liveRoom'
+import type { GamePlayer } from '../../data/types'
+
+// Jugador de ejemplo: esta página es solo un catálogo de estados para desarrollo.
+const samplePlayer: GamePlayer = {
+  id: 'demo',
+  nickname: 'Sofía M.',
+  initials: 'S',
+  avatarColor: '#005cbc',
+}
 
 const INVALID_PIN = '999000'
 
 export function ErrorStatesPage() {
-  const [player] = useState(getCurrentStudent)
+  const player = samplePlayer
 
   return (
     <StudentGameLayout title="Estados de error" player={player}>

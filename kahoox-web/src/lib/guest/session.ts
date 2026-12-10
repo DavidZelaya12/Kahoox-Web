@@ -4,6 +4,8 @@ export type GuestSession = {
   participantId: number
   nickname: string
   token: string
+  /** `#rrggbb` elegido en el perfil. */
+  avatarColor?: string
 }
 
 const storageKey = (code: string) => `kahux.guest:${code}`

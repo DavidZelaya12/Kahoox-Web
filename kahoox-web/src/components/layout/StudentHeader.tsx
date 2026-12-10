@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { JoinedPlayer } from '../../data/liveRoom'
+import type { GamePlayer } from '../../data/types'
 import { Logo } from '../brand/Logo'
 import { PlayerAvatar } from '../game/PlayerAvatar'
 import { Badge } from '../ui/Badge'
@@ -7,7 +7,7 @@ import { ThemeToggle } from '../ui/ThemeToggle'
 
 type StudentHeaderProps = {
   /** Jugador de la partida; antes de crear el perfil no hay ninguno. */
-  player?: JoinedPlayer
+  player?: GamePlayer
 }
 
 export function StudentHeader({ player }: StudentHeaderProps) {
