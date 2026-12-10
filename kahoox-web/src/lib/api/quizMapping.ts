@@ -65,7 +65,7 @@ export function toQuiz(set: QuestionSetOut | QuestionSetDetailOut): Quiz {
     title: displayTitle(set.title),
     subject: set.subject,
     description: set.description,
-    questionCount: questions.length,
+    questionCount: 'questions' in set ? questions.length : set.question_count,
     updatedLabel: '',
     cover: getCoverKey(id),
     status: set.visibility === VISIBILITY_PUBLIC ? 'published' : 'draft',

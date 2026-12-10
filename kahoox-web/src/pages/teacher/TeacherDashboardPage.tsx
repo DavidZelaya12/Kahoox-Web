@@ -10,16 +10,12 @@ import { Button } from '../../components/ui/Button'
 import { buttonStyles } from '../../components/ui/buttonStyles'
 import { Icon } from '../../components/ui/Icon'
 import { Toast } from '../../components/ui/Toast'
-import { resetLiveRoom } from '../../data/liveRoom'
 import type { Quiz } from '../../data/types'
 import { gamesApi } from '../../lib/api/games'
 import { useHistorySessions } from '../../lib/api/useGames'
 import type { QuestionSetOut } from '../../lib/api/types'
 import { toQuiz } from '../../lib/api/quizMapping'
-import {
-  useQuestionSet,
-  useQuestionSetList,
-} from '../../lib/api/useQuestionSets'
+import { useQuestionSetList } from '../../lib/api/useQuestionSets'
 
 const TOAST_DURATION_MS = 3200
 
@@ -37,17 +33,14 @@ type ApiQuizCardProps = {
   onLaunch: (quiz: Quiz) => void
 }
 
-// La lista del API no trae las preguntas: cada tarjeta carga el detalle
-// (también deja el editor en caché).
 function ApiQuizCard({ set, launchingId, onLaunch }: ApiQuizCardProps) {
-  const { data } = useQuestionSet(set.id)
-  const quiz = toQuiz(data ?? set)
+  const quiz = toQuiz(set)
 
   return (
     <QuizCard
       quiz={quiz}
       isLaunching={launchingId === quiz.id}
-      launchDisabled={launchingId !== null || !data}
+      launchDisabled={launchingId !== null}
       onLaunch={onLaunch}
     />
   )
@@ -102,9 +95,6 @@ export function TeacherDashboardPage() {
     setLaunchError(null)
     try {
       const game = await gamesApi.create(Number(quiz.id))
-      // La partida en vivo sigue en mock: se guarda el cuestionario bajo el
-      // código real para que las pantallas de juego lo usen.
-      resetLiveRoom(game.code, quiz)
       navigate(`/docente/salas/${game.code}/espera`)
     } catch {
       setLaunchingQuiz(null)

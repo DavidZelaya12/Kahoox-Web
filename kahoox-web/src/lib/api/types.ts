@@ -47,6 +47,7 @@ export type QuestionSetOut = {
   shuffle_questions: boolean
   shuffle_options: boolean
   base_points: number
+  question_count: number
 }
 
 export type OptionOut = {
@@ -121,6 +122,7 @@ export type GameOut = {
   status: GameStatus
   started_at: string | null
   finished_at: string | null
+  cancelled_at: string | null
   base_points: number
   question_order: number[]
 }
@@ -140,8 +142,11 @@ export type HostParticipantRow = {
   score: number
   streak: number
   rank: number
+  previous_rank: number | null
   answered_count: number
   accuracy: number
+  /** Se vio al jugador en los últimos segundos. */
+  connected: boolean
 }
 
 export type JoinIn = {
@@ -160,16 +165,108 @@ export type JoinOut = {
   status: GameStatus
 }
 
-export type GameStateOut = {
-  status: GameStatus
+/** Fase de la partida en vivo (estado en memoria del servidor). */
+export type LivePhase = 'lobby' | 'question' | 'closed' | 'reveal' | 'finished'
+
+/** Reloj de la pregunta actual; se repite en los eventos del WebSocket. */
+export type LiveStateOut = {
+  phase: LivePhase
   current_index: number | null
   current_question_id: number | null
+  question_started_at: string | null
+  deadline: string | null
+  question_closed_at: string | null
+  revealed: boolean
   question_count: number
+  server_time: string
+  remaining_ms: number | null
+}
+
+export type GameStateOut = LiveStateOut & {
+  status: GameStatus
   answered_count: number
   score: number
   streak: number
   rank: number
   participant_count: number
+  is_answered_current: boolean
+  can_answer: boolean
+}
+
+export type HostGameStateOut = LiveStateOut & {
+  code: string
+  status: GameStatus
+  question_set_title: string
+  participant_count: number
+  answered_count: number
+  current_question: QuestionOut | null
+  option_counts: OptionResultOut[]
+  leaderboard: HostParticipantRow[]
+}
+
+export type PublicOptionOut = {
+  id: number
+  idx: number
+  label: string
+}
+
+/** Pregunta tal como la ve el estudiante: sin `is_correct`. */
+export type GuestQuestionOut = {
+  id: number
+  idx: number
+  text: string
+  question_type: number
+  time_limit_seconds: number
+  image_url: string | null
+  options: PublicOptionOut[]
+  index: number | null
+  question_started_at: string | null
+  deadline: string | null
+}
+
+export type AnswerIn = {
+  question_id: number
+  option_ids: number[]
+  elapsed_ms?: number
+}
+
+export type AnswerOut = {
+  is_correct: boolean
+  points_awarded: number
+  streak_after: number
+  score: number
+}
+
+export type GuestAnswerResultOut = AnswerOut & {
+  question_id: number
+  elapsed_ms: number
+  answered_at: string
+  correct_option_ids: number[] | null
+}
+
+export type GuestSummaryOut = {
+  participant_id: number
+  nickname: string
+  avatar_color: string
+  score: number
+  streak: number
+  rank: number
+  correct_count: number
+  answered_count: number
+  accuracy: number
+}
+
+export type QuestionRevealOut = {
+  question_id: number
+  correct_option_ids: number[]
+  leaderboard: HostParticipantRow[]
+}
+
+export type LeaderboardPage = {
+  items: HostParticipantRow[]
+  total: number
+  page: number
+  page_size: number
 }
 
 export type GameListRow = {
@@ -183,6 +280,7 @@ export type GameListRow = {
   accuracy: number
   started_at: string | null
   finished_at: string | null
+  cancelled_at: string | null
 }
 
 export type GamePage = {

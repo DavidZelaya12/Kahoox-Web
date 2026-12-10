@@ -14,9 +14,9 @@ export function formatSessionDate(value: string | null) {
     .replace('.', '')
 }
 
-/** Partidas que llegaron a jugarse (una sala cerrada en espera no cuenta). */
+/** Partidas que llegaron a jugarse y se finalizaron (no las canceladas). */
 export function isPlayedGame(row: GameListRow) {
-  return row.started_at !== null
+  return row.started_at !== null && row.cancelled_at === null
 }
 
 export function toHistorySession(row: GameListRow): HistorySession {
