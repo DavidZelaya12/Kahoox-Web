@@ -14,6 +14,7 @@ import { Toast } from '../../components/ui/Toast'
 import { GAME_STATUS } from '../../lib/api/types'
 import { cn } from '../../lib/cn'
 import { useHostGame } from '../../lib/live/hostGameContext'
+import { openProjector } from '../../lib/live/openProjector'
 
 const TOAST_DURATION_MS = 2600
 const MOBILE_VISIBLE_PLAYERS = 15
@@ -275,6 +276,15 @@ export function TeacherLobbyPage() {
               >
                 <Icon name="close" className="text-[22px]" />
                 Cerrar sala
+              </Button>
+              <Button
+                variant="neutral"
+                size="md"
+                onClick={() => openProjector(pin)}
+                className="hidden min-h-14 gap-2 px-6 whitespace-nowrap lg:inline-flex"
+              >
+                <Icon name="cast" className="text-[22px]" />
+                Proyectar
               </Button>
             </div>
           </section>

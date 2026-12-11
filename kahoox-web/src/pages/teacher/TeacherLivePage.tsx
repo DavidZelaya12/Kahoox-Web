@@ -17,6 +17,7 @@ import { cn } from '../../lib/cn'
 import { formatNumber } from '../../lib/format'
 import { secondsUntil, useNow } from '../../lib/live/clock'
 import { useHostGame } from '../../lib/live/hostGameContext'
+import { openProjector } from '../../lib/live/openProjector'
 
 type PendingAction = 'close' | 'finish' | null
 
@@ -261,6 +262,15 @@ export function TeacherLivePage() {
               Finalizar sala
             </Button>
             <div className="col-span-2 grid grid-cols-2 gap-3 md:flex">
+              <Button
+                variant="neutral"
+                size="md"
+                onClick={() => openProjector(pin)}
+                className="hidden min-h-14 gap-2 px-4 whitespace-nowrap md:inline-flex"
+              >
+                <Icon name="cast" className="text-[22px]" />
+                Proyectar
+              </Button>
               <Button
                 variant="neutral"
                 size="md"

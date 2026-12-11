@@ -77,6 +77,11 @@ const TeacherLeaderboardPage = lazy(() =>
     default: module.TeacherLeaderboardPage,
   })),
 )
+const TeacherProjectorPage = lazy(() =>
+  import('./pages/teacher/TeacherProjectorPage').then((module) => ({
+    default: module.TeacherProjectorPage,
+  })),
+)
 const TeacherLivePage = lazy(() =>
   import('./pages/teacher/TeacherLivePage').then((module) => ({
     default: module.TeacherLivePage,
@@ -150,6 +155,7 @@ function App() {
             <Route path="espera" element={<TeacherLobbyPage />} />
             <Route path="en-vivo" element={<TeacherLivePage />} />
             <Route path="clasificacion" element={<TeacherLeaderboardPage />} />
+            <Route path="proyector" element={<TeacherProjectorPage />} />
           </Route>
           <Route
             path="/docente/salas/:pin/resultados"
