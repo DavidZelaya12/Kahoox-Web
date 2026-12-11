@@ -138,7 +138,7 @@ function GuestGame({ code, session }: { code: string; session: GuestSession }) {
       setLive(state)
       setOffsetMs(serverOffset(state.server_time))
       setParticipantCount(state.participant_count)
-      if (state.status === 2 && state.current_index === null) setCancelled(true)
+      if (state.cancelled) setCancelled(true)
       return state
     } catch (error) {
       if (
@@ -166,9 +166,7 @@ function GuestGame({ code, session }: { code: string; session: GuestSession }) {
           setTitle(state.game_title)
           setMe(state.participant)
           setQuestion(state.question ?? null)
-          if (state.phase === 'finished' && state.current_index === null) {
-            setCancelled(true)
-          }
+          if (state.cancelled) setCancelled(true)
           if (state.phase === 'reveal' && state.current_question_id !== null) {
             void loadAnswerResult(state.current_question_id)
             void loadLeaderboard()
@@ -212,7 +210,7 @@ function GuestGame({ code, session }: { code: string; session: GuestSession }) {
         case 'game_finished': {
           const state = data.state as LiveStateOut
           setLive(state)
-          setCancelled(Boolean(data.cancelled_at))
+          setCancelled(Boolean(data.cancelled_at) || state.cancelled)
           void loadSummary()
           void loadLeaderboard()
           return

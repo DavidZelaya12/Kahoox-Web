@@ -14,6 +14,7 @@ import { Toast } from '../../components/ui/Toast'
 import { getFilledOptions } from '../../data/quizStore'
 import { toQuestion } from '../../lib/api/quizMapping'
 import { cn } from '../../lib/cn'
+import { formatNumber } from '../../lib/format'
 import { secondsUntil, useNow } from '../../lib/live/clock'
 import { useHostGame } from '../../lib/live/hostGameContext'
 
@@ -198,6 +199,9 @@ export function TeacherLivePage() {
               <Badge variant="purple" className="md:uppercase">
                 Opción múltiple
               </Badge>
+              <span className="font-display text-label-md text-on-surface-variant">
+                Hasta {formatNumber(game.base_points ?? 1000)} pts
+              </span>
             </div>
             <p className="font-display text-headline-sm text-on-surface md:max-w-4xl md:text-headline-lg">
               {question.prompt}

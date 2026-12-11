@@ -4,6 +4,7 @@ import { gamesApi } from '../api/games'
 import { ApiError } from '../api/http'
 import type {
   HostGameStateOut,
+  HostParticipantRow,
   LiveStateOut,
   OptionResultOut,
   QuestionOut,
@@ -88,18 +89,29 @@ export function HostGameProvider() {
         case 'question_closed':
         case 'question_revealed': {
           const state = data.state as LiveStateOut
+          const leaderboard = data.leaderboard as
+            HostParticipantRow[] | undefined
           setGame((current) =>
             current
               ? {
                   ...mergeState(current, state),
                   status: event === 'game_started' ? 1 : current.status,
+                  leaderboard: leaderboard ?? current.leaderboard,
                 }
               : current,
           )
-          // El ranking de la revelación no trae el puesto anterior.
-          if (event === 'question_revealed') scheduleRefresh()
           return
         }
+        case 'leaderboard_updated':
+          setGame((current) =>
+            current
+              ? {
+                  ...current,
+                  leaderboard: data.leaderboard as HostParticipantRow[],
+                }
+              : current,
+          )
+          return
         case 'question_stats':
           setGame((current) =>
             current
@@ -122,7 +134,6 @@ export function HostGameProvider() {
         }
         case 'participant_joined':
         case 'participant_left':
-        case 'leaderboard_updated':
           scheduleRefresh()
           return
       }
@@ -192,7 +203,7 @@ export function HostGameProvider() {
         game,
         notFound,
         loadError,
-        cancelled: cancelled || Boolean(game && isCancelled(game)),
+        cancelled: cancelled || Boolean(game?.cancelled),
         offsetMs,
         socket,
         start,
@@ -206,9 +217,4 @@ export function HostGameProvider() {
       <Outlet />
     </HostGameContext.Provider>
   )
-}
-
-/** Terminada sin haber abierto ninguna pregunta: se cerró en la espera. */
-function isCancelled(game: HostGameStateOut) {
-  return game.status === 2 && game.current_index === null
 }

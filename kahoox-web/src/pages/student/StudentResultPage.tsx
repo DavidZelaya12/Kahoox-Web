@@ -79,6 +79,7 @@ export function StudentResultPage() {
     seconds: answer?.elapsedMs != null ? answer.elapsedMs / 1000 : null,
   }
 
+  const maxPoints = live?.base_points ?? 1000
   const shownIndex = live?.current_index ?? 0
   const total = live?.question_count ?? 0
   const hero = heroStyles[result.status]
@@ -168,6 +169,13 @@ export function StudentResultPage() {
                     +{formatNumber(result.points)}
                     <span className="text-headline-sm"> pts</span>
                   </span>
+                  <span className="font-body text-body-sm opacity-80">
+                    {result.status === 'correct'
+                      ? `de ${formatNumber(maxPoints)} posibles · cuanto más rápido, más puntos`
+                      : result.status === 'incorrect'
+                        ? 'Solo las respuestas correctas suman puntos'
+                        : 'Sin respuesta, sin puntos'}
+                  </span>
                 </div>
                 <div className="flex items-center justify-center gap-2 rounded-full bg-tertiary-fixed px-4 py-3 text-on-tertiary-fixed sm:self-center md:flex-col md:items-start md:rounded-xl md:bg-surface-container-lowest md:p-7 md:text-ink-primary">
                   <span className="hidden font-display text-label-md text-on-surface-variant uppercase md:block">
@@ -192,9 +200,7 @@ export function StudentResultPage() {
                   {streak} {streak === 1 ? 'seguida' : 'seguidas'}
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant">
-                  {streak > 1
-                    ? '¡Sigue así para sumar más!'
-                    : 'Acierta para sumar bonus'}
+                  {streak > 1 ? '¡Sigue así!' : 'Respuestas correctas seguidas'}
                 </span>
               </section>
               <section className="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-4 shadow-sm md:p-7">

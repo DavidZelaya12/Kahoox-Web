@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnswerShapeIcon } from '../../components/game/AnswerShapeIcon'
+import { GameArt } from '../../components/game/GameArt'
 import { answerStyles } from '../../components/game/answerStyles'
 import { StudentGameLayout } from '../../components/layout/StudentGameLayout'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
@@ -8,6 +9,7 @@ import { Icon } from '../../components/ui/Icon'
 import { toGuestQuestion } from '../../lib/api/gameMapping'
 import { ApiError } from '../../lib/api/http'
 import { cn } from '../../lib/cn'
+import { formatNumber } from '../../lib/format'
 import { secondsUntil, useNow } from '../../lib/live/clock'
 import { useGuestGame, useGuestPlayer } from '../../lib/live/guestGameContext'
 
@@ -50,6 +52,7 @@ export function StudentQuestionPage() {
   const question = toGuestQuestion(apiQuestion)
   const questionNumber = (live.current_index ?? 0) + 1
   const total = live.question_count
+  const maxPoints = live.base_points ?? 1000
   const secondsLeft = open
     ? secondsUntil(apiQuestion.deadline ?? live.deadline, offsetMs, now)
     : 0
@@ -147,9 +150,15 @@ export function StudentQuestionPage() {
             <span className="rounded-lg bg-secondary-fixed px-3 py-1.5 font-display text-label-md text-on-secondary-fixed">
               Pregunta {questionNumber} • {question.timeLimitSeconds} s
             </span>
-            <span className="font-display text-label-md text-on-surface-variant md:text-label-sm md:uppercase md:tracking-widest">
-              <span className="md:hidden">Elige una opción</span>
-              <span className="hidden md:inline">Selección única</span>
+            <span className="inline-flex items-center gap-1.5 text-right font-display text-label-md text-on-surface-variant md:text-label-sm md:uppercase md:tracking-widest">
+              <GameArt name="points-bolt" className="h-5 w-5 shrink-0" />
+              <span>
+                Hasta {formatNumber(maxPoints)} pts
+                <span className="hidden md:inline">
+                  {' '}
+                  · más rápido, más puntos
+                </span>
+              </span>
             </span>
           </div>
           <h1 className="relative font-display text-headline-sm text-on-surface md:max-w-4xl md:text-display-lg">

@@ -177,6 +177,10 @@ export type LiveStateOut = {
   deadline: string | null
   question_closed_at: string | null
   revealed: boolean
+  /** El docente cerró la sala en vez de finalizarla. */
+  cancelled: boolean
+  /** Puntos máximos por pregunta (respuesta instantánea). */
+  base_points: number
   question_count: number
   server_time: string
   remaining_ms: number | null
